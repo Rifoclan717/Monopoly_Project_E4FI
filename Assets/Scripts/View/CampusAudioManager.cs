@@ -87,6 +87,8 @@ public class CampusAudioManager : MonoBehaviour
         CampusEvents.OnDiceRolled += HandleDiceRolled;
         CampusEvents.OnPropertyBought += HandlePropertyBought;
         CampusEvents.OnPropertyUpgraded += HandlePropertyUpgraded;
+        CampusEvents.OnPropertyDowngraded += HandlePropertyDowngraded;
+        CampusEvents.OnPropertySold += HandlePropertySold;
         CampusEvents.OnRentPaid += HandleRentPaid;
         CampusEvents.OnCardDrawn += HandleCardDrawn;
         CampusEvents.OnGlobalEventStarted += HandleGlobalEventStarted;
@@ -101,6 +103,8 @@ public class CampusAudioManager : MonoBehaviour
         CampusEvents.OnDiceRolled -= HandleDiceRolled;
         CampusEvents.OnPropertyBought -= HandlePropertyBought;
         CampusEvents.OnPropertyUpgraded -= HandlePropertyUpgraded;
+        CampusEvents.OnPropertyDowngraded -= HandlePropertyDowngraded;
+        CampusEvents.OnPropertySold -= HandlePropertySold;
         CampusEvents.OnRentPaid -= HandleRentPaid;
         CampusEvents.OnCardDrawn -= HandleCardDrawn;
         CampusEvents.OnGlobalEventStarted -= HandleGlobalEventStarted;
@@ -167,6 +171,18 @@ public class CampusAudioManager : MonoBehaviour
         {
             PlayClip(clipSell, 0.7f, 1f);
         }
+    }
+
+    private void HandlePropertyDowngraded(int playerId, int tileIndex, int newLevel)
+    {
+        knownTileLevels[tileIndex] = newLevel;
+        PlayClip(clipSell, 0.7f, 1f);
+    }
+
+    private void HandlePropertySold(int playerId, int tileIndex, int amountReceived)
+    {
+        knownTileLevels[tileIndex] = 0;
+        PlayClip(clipSell, 0.75f, 0.92f);
     }
 
     private void HandleRentPaid(int tenantId, int ownerId, int tileIndex, int amount)

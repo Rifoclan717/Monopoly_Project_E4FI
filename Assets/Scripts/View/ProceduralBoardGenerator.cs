@@ -111,20 +111,26 @@ public class ProceduralBoardGenerator : MonoBehaviour
     {
         CampusEvents.OnPropertyBought += HandlePropertyBought;
         CampusEvents.OnPropertyUpgraded += HandlePropertyUpgraded;
+        CampusEvents.OnPropertyDowngraded += HandlePropertyDowngraded;
+        CampusEvents.OnPropertySold += HandlePropertySold;
         CampusEvents.OnPlayerBankrupt += HandlePlayerBankrupt;
         CampusEvents.OnMoneyChanged += HandleMoneyChanged;
         CampusEvents.OnDetentionChanged += HandleDetentionChanged;
         CampusEvents.OnGlobalEventStarted += HandleGlobalEventStarted;
+        CampusEvents.OnGlobalEventEnded += HandleGlobalEventEnded;
     }
 
     void OnDisable()
     {
         CampusEvents.OnPropertyBought -= HandlePropertyBought;
         CampusEvents.OnPropertyUpgraded -= HandlePropertyUpgraded;
+        CampusEvents.OnPropertyDowngraded -= HandlePropertyDowngraded;
+        CampusEvents.OnPropertySold -= HandlePropertySold;
         CampusEvents.OnPlayerBankrupt -= HandlePlayerBankrupt;
         CampusEvents.OnMoneyChanged -= HandleMoneyChanged;
         CampusEvents.OnDetentionChanged -= HandleDetentionChanged;
         CampusEvents.OnGlobalEventStarted -= HandleGlobalEventStarted;
+        CampusEvents.OnGlobalEventEnded -= HandleGlobalEventEnded;
     }
 
     void Start()
@@ -365,6 +371,30 @@ public class ProceduralBoardGenerator : MonoBehaviour
                 SpawnFloatingText(generatedTiles[tileIndex].transform.position + Vector3.up * 1.35f, "VENDU -1 NIV.", new Color(0.95f, 0.45f, 0.25f));
             }
         }
+    }
+
+    private void HandlePropertyDowngraded(int playerId, int tileIndex, int newLevel)
+    {
+        UpdatePropertyVisual(tileIndex, playerId, newLevel);
+        if (Application.isPlaying && tileIndex >= 0 && tileIndex < generatedTiles.Count)
+        {
+            SpawnFloatingText(generatedTiles[tileIndex].transform.position + Vector3.up * 1.35f, "VENDU -1 NIV.", new Color(0.95f, 0.45f, 0.25f));
+        }
+    }
+
+    private void HandlePropertySold(int playerId, int tileIndex, int amountReceived)
+    {
+        UpdatePropertyVisual(tileIndex, -1, 0);
+        if (Application.isPlaying && tileIndex >= 0 && tileIndex < generatedTiles.Count)
+        {
+            SpawnFloatingText(generatedTiles[tileIndex].transform.position + Vector3.up * 1.25f, $"VENDU +{amountReceived} €", new Color(0.95f, 0.55f, 0.22f));
+        }
+    }
+
+    private void HandleGlobalEventEnded(string title)
+    {
+        targetLightColor = defaultLightColor;
+        targetLightIntensity = defaultLightIntensity;
     }
 
     private void HandlePlayerBankrupt(int playerId, int creditorId)

@@ -325,7 +325,7 @@ public class ProceduralTileView : MonoBehaviour
         buildingAnchor.localPosition = new Vector3(0f, topY, depth * 0.28f);
         buildingAnchor.localRotation = Quaternion.identity;
 
-        float pawnZ = (category == TileCategory.Property) ? -depth * 0.28f : -depth * 0.22f;
+        float pawnZ = (category == TileCategory.Property) ? -depth * 0.34f : -depth * 0.29f;
         float spacingX = width * 0.26f;
 
         for (int i = 0; i < 3; i++)
@@ -339,7 +339,10 @@ public class ProceduralTileView : MonoBehaviour
         }
 
         Transform labelTr = GetOrCreateChild("TileLabel3D");
-        labelTr.localPosition = new Vector3(0f, topY + 0.03f, -depth * 0.04f);
+        // Sur les coins, le bandeau couvre le centre (hauteur + 0.08) : on place le texte juste au-dessus pour éviter tout z-fighting
+        float labelY = (category == TileCategory.Corner) ? (height + 0.105f) : (topY + 0.035f);
+        float labelZ = (category == TileCategory.Corner) ? -depth * 0.04f : -depth * 0.06f;
+        labelTr.localPosition = new Vector3(0f, labelY, labelZ);
         labelTr.localRotation = Quaternion.Euler(90f, 0f, 0f);
 
         labelTextMesh = labelTr.GetComponent<TextMesh>();
@@ -350,16 +353,34 @@ public class ProceduralTileView : MonoBehaviour
 
         string formattedName = FormatTileName(tileName);
         labelTextMesh.text = price > 0
-            ? $"[{tileIndex}] {formattedName}\n{price} €"
-            : $"[{tileIndex}]\n{formattedName}";
+            ? $"{formattedName}\n{price} €"
+            : $"{formattedName}";
 
-        labelTextMesh.fontSize = 36;
-        // Ajuste la taille de police pour les noms longs afin d'éviter tout débordement en Niveau 3 (24 cases)
+        // Police plus grande (64), en gras, et dimensionnée automatiquement à la largeur/profondeur de la case sans débordement
+        const int targetFontSize = 64;
+        labelTextMesh.fontSize = targetFontSize;
+        labelTextMesh.fontStyle = FontStyle.Bold;
+        labelTextMesh.lineSpacing = 0.92f;
+
+        string[] lines = labelTextMesh.text.Split('\n');
         int maxLineLen = GetLongestLineLength(labelTextMesh.text);
-        labelTextMesh.characterSize = maxLineLen > 14 ? 0.034f : (maxLineLen > 11 ? 0.039f : 0.043f);
+        int lineCount = Mathf.Max(1, lines.Length);
+
+        float usableWidth = width * (category == TileCategory.Corner ? 0.80f : 0.90f);
+        float usableDepth = depth * (category == TileCategory.Corner ? 0.56f : 0.44f);
+        float charWidthFactor = 0.56f * targetFontSize * 0.1f;
+        float lineHeightFactor = 1.08f * targetFontSize * 0.1f;
+
+        float maxByWidth = usableWidth / Mathf.Max(1f, maxLineLen * charWidthFactor);
+        float maxByDepth = usableDepth / Mathf.Max(1f, lineCount * lineHeightFactor);
+        labelTextMesh.characterSize = Mathf.Clamp(Mathf.Min(maxByWidth, maxByDepth), 0.028f, 0.056f);
+
         labelTextMesh.anchor = TextAnchor.MiddleCenter;
         labelTextMesh.alignment = TextAlignment.Center;
-        labelTextMesh.color = new Color(0.10f, 0.11f, 0.14f);
+        // Blanc très contrasté sur les cases de coin (fond sarcelle foncé), encre sombre nette sur les cases claires
+        labelTextMesh.color = (category == TileCategory.Corner)
+            ? new Color(0.98f, 0.99f, 1.0f)
+            : new Color(0.06f, 0.07f, 0.11f);
     }
 
     private static string FormatTileName(string raw)
@@ -372,9 +393,9 @@ public class ProceduralTileView : MonoBehaviour
             .Replace(" du ", " du\n")
             .Replace(" à ", " à\n");
 
-        // Garde au maximum 3 lignes lisibles pour les noms très longs (ex. Incubateur de start-ups)
+        // Découpe proprement les noms en 2 mots longs (ex. "Foyer étudiant", "Salle robotique") pour maximiser la taille de police
         string[] words = s.Split(' ');
-        if (words.Length >= 2 && !s.Contains("\n") && s.Length > 12)
+        if (words.Length >= 2 && !s.Contains("\n") && s.Length > 10)
         {
             int mid = words.Length / 2;
             s = string.Join(" ", words, 0, mid) + "\n" + string.Join(" ", words, mid, words.Length - mid);
