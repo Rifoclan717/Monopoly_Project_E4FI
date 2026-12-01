@@ -76,7 +76,10 @@ public class CampusHUDController : MonoBehaviour
     private bool decisionTimerActive = false;
     private float decisionTimeRemaining = 10f;
     private string decisionPrompt = "";
+    private string decisionHeaderPrompt = "";
     private bool isDetentionPrompt = false;
+    private bool isNumberedChoicePrompt = false;
+    private readonly List<string> parsedChoices = new List<string>();
 
     // Modales
     private bool isGameOver = false;
@@ -137,6 +140,7 @@ public class CampusHUDController : MonoBehaviour
     private Text rollActionBtnText;
 
     private GameObject decisionPanel;
+    private RectTransform decisionPanelRt;
     private Text decisionPromptText;
     private Image decisionTimerFill;
     private GameObject yesNoGroup;
@@ -144,6 +148,9 @@ public class CampusHUDController : MonoBehaviour
     private Button btnDetentionPay;
     private Text btnDetentionPayText;
     private Button btnDetentionTicket;
+    private GameObject numberedChoiceGroup;
+    private readonly Button[] numberedChoiceButtons = new Button[9];
+    private readonly Text[] numberedChoiceLabels = new Text[9];
 
     private GameObject infoBannerBox;
     private Text infoBannerText;
@@ -156,10 +163,29 @@ public class CampusHUDController : MonoBehaviour
     private Text inspectorSubtitleText;
     private Text inspectorBodyText;
 
-    // Fin de partie
+    // Fin de partie (Podium & Statistiques)
+    private Image gameOverOuterBorder;
+    private Image gameOverHeroBg;
+    private Text gameOverHeroBadgeText;
     private Text gameOverTitleText;
     private Text gameOverSubtitleText;
-    private Text gameOverLeaderboardText;
+    private Image gameOverRecordPillBg;
+    private Text gameOverRecordPillText;
+    private readonly GameObject[] podiumCardObj = new GameObject[3];
+    private readonly Image[] podiumCardBg = new Image[3];
+    private readonly Image[] podiumAccentBar = new Image[3];
+    private readonly Image[] podiumMedalBg = new Image[3];
+    private readonly Text[] podiumMedalText = new Text[3];
+    private readonly Image[] podiumPortraitImg = new Image[3];
+    private readonly Text[] podiumNameText = new Text[3];
+    private readonly Image[] podiumStatusPillBg = new Image[3];
+    private readonly Text[] podiumStatusPillText = new Text[3];
+    private readonly Text[] podiumFortuneText = new Text[3];
+    private readonly RectTransform[] podiumBarCash = new RectTransform[3];
+    private readonly RectTransform[] podiumBarProps = new RectTransform[3];
+    private readonly RectTransform[] podiumBarUpgrades = new RectTransform[3];
+    private readonly Text[] podiumBreakdownText = new Text[3];
+    private readonly Text[] podiumStatsText = new Text[3];
     private Button btnNextLevel;
 
     // Pause
@@ -170,7 +196,7 @@ public class CampusHUDController : MonoBehaviour
     private readonly Dictionary<CharacterId, Sprite> proceduralPortraits = new Dictionary<CharacterId, Sprite>();
 
     // Palette sombre moderne (Campus Tycoon)
-    private static readonly Color ColPanelDark = new Color(0.08f, 0.10f, 0.15f, 0.90f);
+    private static readonly Color ColPanelDark = new Color(0.08f, 0.10f, 0.15f, 0.92f);
     private static readonly Color ColCardIdle = new Color(0.13f, 0.16f, 0.23f, 0.94f);
     private static readonly Color ColCardActive = new Color(0.18f, 0.27f, 0.42f, 0.98f);
     private static readonly Color ColAccentBlue = new Color(0.18f, 0.52f, 0.95f, 1f);
@@ -178,6 +204,11 @@ public class CampusHUDController : MonoBehaviour
     private static readonly Color ColAccentRed = new Color(0.84f, 0.24f, 0.26f, 1f);
     private static readonly Color ColAccentAmber = new Color(0.92f, 0.66f, 0.14f, 1f);
     private static readonly Color ColAccentPurple = new Color(0.54f, 0.28f, 0.86f, 1f);
+    private static readonly Color ColAccentCyan = new Color(0.16f, 0.74f, 0.88f, 1f);
+    private static readonly Color ColGold = new Color(0.96f, 0.78f, 0.18f, 1f);
+    private static readonly Color ColSilver = new Color(0.75f, 0.81f, 0.88f, 1f);
+    private static readonly Color ColBronze = new Color(0.80f, 0.50f, 0.28f, 1f);
+    private static readonly Color ColKeycap = new Color(0.20f, 0.26f, 0.38f, 1f);
     private static readonly Color ColTextMain = new Color(0.96f, 0.97f, 0.99f, 1f);
     private static readonly Color ColTextMuted = new Color(0.75f, 0.80f, 0.88f, 1f);
 
@@ -199,9 +230,18 @@ public class CampusHUDController : MonoBehaviour
         CampusEvents.OnMoneyChanged += HandleMoneyChanged;
         CampusEvents.OnPropertyBought += HandlePropertyBought;
         CampusEvents.OnPropertyUpgraded += HandlePropertyUpgraded;
+        CampusEvents.OnPropertyDowngraded += HandlePropertyDowngraded;
+        CampusEvents.OnPropertySold += HandlePropertySold;
         CampusEvents.OnRentPaid += HandleRentPaid;
         CampusEvents.OnCardDrawn += HandleCardDrawn;
         CampusEvents.OnGlobalEventStarted += HandleGlobalEventStarted;
+        CampusEvents.OnGlobalEventEnded += HandleGlobalEventEnded;
+        CampusEvents.OnRouletteResolved += HandleRouletteResolved;
+        CampusEvents.OnPassedStart += HandlePassedStart;
+        CampusEvents.OnLoungeBonus += HandleLoungeBonus;
+        CampusEvents.OnTurnSkipped += HandleTurnSkipped;
+        CampusEvents.OnDoubleRolled += HandleDoubleRolled;
+        CampusEvents.OnExemptionTicketChanged += HandleExemptionTicketChanged;
         CampusEvents.OnPowerUsed += HandlePowerUsed;
         CampusEvents.OnDetentionChanged += HandleDetentionChanged;
         CampusEvents.OnPlayerBankrupt += HandlePlayerBankrupt;
@@ -262,9 +302,18 @@ public class CampusHUDController : MonoBehaviour
         CampusEvents.OnMoneyChanged -= HandleMoneyChanged;
         CampusEvents.OnPropertyBought -= HandlePropertyBought;
         CampusEvents.OnPropertyUpgraded -= HandlePropertyUpgraded;
+        CampusEvents.OnPropertyDowngraded -= HandlePropertyDowngraded;
+        CampusEvents.OnPropertySold -= HandlePropertySold;
         CampusEvents.OnRentPaid -= HandleRentPaid;
         CampusEvents.OnCardDrawn -= HandleCardDrawn;
         CampusEvents.OnGlobalEventStarted -= HandleGlobalEventStarted;
+        CampusEvents.OnGlobalEventEnded -= HandleGlobalEventEnded;
+        CampusEvents.OnRouletteResolved -= HandleRouletteResolved;
+        CampusEvents.OnPassedStart -= HandlePassedStart;
+        CampusEvents.OnLoungeBonus -= HandleLoungeBonus;
+        CampusEvents.OnTurnSkipped -= HandleTurnSkipped;
+        CampusEvents.OnDoubleRolled -= HandleDoubleRolled;
+        CampusEvents.OnExemptionTicketChanged -= HandleExemptionTicketChanged;
         CampusEvents.OnPowerUsed -= HandlePowerUsed;
         CampusEvents.OnDetentionChanged -= HandleDetentionChanged;
         CampusEvents.OnPlayerBankrupt -= HandlePlayerBankrupt;
@@ -492,7 +541,30 @@ public class CampusHUDController : MonoBehaviour
     public void StartHumanDecisionTimer(string promptText)
     {
         decisionPrompt = promptText ?? "";
+        decisionHeaderPrompt = decisionPrompt;
         isDetentionPrompt = decisionPrompt.StartsWith("Colle", StringComparison.OrdinalIgnoreCase);
+
+        // Détecte les prompts numérotés d'AskChoice (ex. "Amélioration offerte...  [1] Amphi A  [2] Amphi B")
+        parsedChoices.Clear();
+        int firstChoiceIdx = decisionPrompt.IndexOf("[1]", StringComparison.Ordinal);
+        isNumberedChoicePrompt = !isDetentionPrompt && firstChoiceIdx >= 0;
+        if (isNumberedChoicePrompt)
+        {
+            decisionHeaderPrompt = decisionPrompt.Substring(0, firstChoiceIdx).Trim();
+            for (int i = 1; i <= 9; i++)
+            {
+                string tag = $"[{i}]";
+                int start = decisionPrompt.IndexOf(tag, StringComparison.Ordinal);
+                if (start < 0) break;
+                int contentStart = start + tag.Length;
+                int next = decisionPrompt.IndexOf($"[{i + 1}]", contentStart, StringComparison.Ordinal);
+                string label = next >= 0
+                    ? decisionPrompt.Substring(contentStart, next - contentStart).Trim()
+                    : decisionPrompt.Substring(contentStart).Trim();
+                parsedChoices.Add(label);
+            }
+        }
+
         decisionTimeRemaining = configuredDecisionDuration;
         decisionTimerActive = true;
     }
@@ -501,6 +573,8 @@ public class CampusHUDController : MonoBehaviour
     {
         decisionTimerActive = false;
         isDetentionPrompt = false;
+        isNumberedChoicePrompt = false;
+        parsedChoices.Clear();
     }
 
     public void ShowInfoMessage(string msg, float duration = 3.6f)
@@ -548,11 +622,7 @@ public class CampusHUDController : MonoBehaviour
 
     private void HandleDiceRolled(int playerId, int d1, int d2, bool isDouble)
     {
-        string who = ShortPlayerName(playerId);
-        if (isDouble)
-        {
-            ShowInfoMessage($"DOUBLE ({d1} + {d2} = {d1 + d2}) pour {who} ! Rejeu accordé après résolution.", 3.4f);
-        }
+        // Les doubles qui déclenchent réellement un rejeu sont signalés par OnDoubleRolled.
     }
 
     private void HandlePlayerMoved(int playerId, int targetTileIndex, int stepsDelta, bool sentToColle)
@@ -570,6 +640,7 @@ public class CampusHUDController : MonoBehaviour
             studentMoney[playerId] = newMoney;
         }
 
+        // Retour HUD pour la case Taxe (les autres bonus ont désormais leur événement dédié dans CampusEvents)
         if (turnManager != null && turnManager.State != null && playerId >= 0 && playerId < turnManager.State.Players.Count)
         {
             Player p = turnManager.State.Players[playerId];
@@ -577,26 +648,9 @@ public class CampusHUDController : MonoBehaviour
                 ? turnManager.State.Board[p.Position]
                 : null;
 
-            // Retour HUD pour événements non émis séparément par TurnManager (Roulette, La Rentrée, Foyer, Taxe)
-            if (curSq != null)
+            if (curSq != null && curSq.Data.Type == SquareType.Tax && delta == -curSq.Data.Amount)
             {
-                if (curSq.Data.Type == SquareType.Roulette && delta > 0)
-                {
-                    ShowInfoMessage($"ROULETTE DU BDE : {ShortPlayerName(playerId)} remporte {delta} € !", 4.0f);
-                }
-                else if (curSq.Data.Type == SquareType.StudentLounge && delta == curSq.Data.Amount)
-                {
-                    ShowInfoMessage($"Foyer étudiant : {ShortPlayerName(playerId)} gagne +{delta} €.", 3.0f);
-                }
-                else if (curSq.Data.Type == SquareType.Tax && delta == -curSq.Data.Amount)
-                {
-                    ShowInfoMessage($"Frais de scolarité : {ShortPlayerName(playerId)} paie {curSq.Data.Amount} €.", 3.0f);
-                }
-            }
-
-            if (delta == turnManager.State.Level.PassStartBonus && turnManager.Phase == TurnManager.TurnPhase.Move)
-            {
-                ShowInfoMessage($"Passage par La Rentrée : {ShortPlayerName(playerId)} touche +{delta} € !", 3.2f);
+                ShowInfoMessage($"Frais de scolarité : {ShortPlayerName(playerId)} paie {curSq.Data.Amount} €.", 3.0f);
             }
         }
     }
@@ -625,6 +679,68 @@ public class CampusHUDController : MonoBehaviour
         {
             ShowInfoMessage($"Vente forcée : {ShortPlayerName(playerId)} vend un étage de {tileLabel} (Niv. {newLevel}).", 3.8f);
         }
+    }
+
+    private void HandlePropertyDowngraded(int playerId, int tileIndex, int newLevel)
+    {
+        StopHumanDecisionTimer();
+        knownTileLevels[tileIndex] = newLevel;
+        string tileLabel = GetSquareName(tileIndex);
+        ShowInfoMessage($"Vente forcée : {ShortPlayerName(playerId)} vend un étage de {tileLabel} (Niv. {newLevel}).", 3.8f);
+    }
+
+    private void HandlePropertySold(int playerId, int tileIndex, int amountReceived)
+    {
+        StopHumanDecisionTimer();
+        knownTileLevels[tileIndex] = 0;
+        string tileLabel = GetSquareName(tileIndex);
+        ShowInfoMessage($"Vente forcée : {ShortPlayerName(playerId)} revend {tileLabel} à la banque (+{amountReceived} €).", 3.8f);
+    }
+
+    private void HandleGlobalEventEnded(string title)
+    {
+        activeSemesterEventTitle = "";
+        activeSemesterEventEffect = "";
+        if (!string.IsNullOrEmpty(title))
+        {
+            ShowInfoMessage($"Fin de l'événement du semestre : {title}.", 3.0f);
+        }
+    }
+
+    private void HandleRouletteResolved(int playerId, int die, int payout)
+    {
+        string who = ShortPlayerName(playerId);
+        ShowInfoMessage(payout > 0
+            ? $"ROULETTE DU BDE ({who}) : dé {die} -> gain de +{payout} € !"
+            : $"ROULETTE DU BDE ({who}) : dé {die} -> aucun gain (0 €).", 4.0f);
+    }
+
+    private void HandlePassedStart(int playerId, int bonus)
+    {
+        ShowInfoMessage($"Passage par La Rentrée : {ShortPlayerName(playerId)} touche +{bonus} € !", 3.2f);
+    }
+
+    private void HandleLoungeBonus(int playerId, int bonus)
+    {
+        ShowInfoMessage($"Foyer étudiant : {ShortPlayerName(playerId)} gagne +{bonus} €.", 3.0f);
+    }
+
+    private void HandleTurnSkipped(int playerId)
+    {
+        ShowInfoMessage($"{ShortPlayerName(playerId)} passe son tour (Panne de wifi).", 3.4f);
+    }
+
+    private void HandleDoubleRolled(int playerId)
+    {
+        ShowInfoMessage($"DOUBLE ! {ShortPlayerName(playerId)} rejoue une fois.", 3.2f);
+    }
+
+    private void HandleExemptionTicketChanged(int playerId, bool hasTicket)
+    {
+        string who = ShortPlayerName(playerId);
+        ShowInfoMessage(hasTicket
+            ? $"{who} obtient un Billet d'absence (sortie de Colle ou loyer annulé)."
+            : $"{who} utilise son Billet d'absence !", 3.5f);
     }
 
     private void HandleRentPaid(int tenantId, int ownerId, int tileIndex, int amount)
@@ -1108,14 +1224,15 @@ public class CampusHUDController : MonoBehaviour
             }
         }
 
-        // Panneau Décision Humaine avec boutons cliquables
+        // Panneau Décision Humaine avec boutons cliquables (Oui/Non, Colle P/B/T, ou Choix numérotés 1..9)
         bool showDecision = !isGameOver && decisionTimerActive;
         if (decisionPanel != null)
         {
             decisionPanel.SetActive(showDecision);
             if (showDecision)
             {
-                decisionPromptText.text = $"{decisionPrompt}   ({decisionTimeRemaining:0.0} s)";
+                string promptToShow = isNumberedChoicePrompt ? decisionHeaderPrompt : decisionPrompt;
+                decisionPromptText.text = $"{promptToShow}   ({decisionTimeRemaining:0.0} s)";
                 if (decisionTimerFill != null)
                 {
                     float ratio = Mathf.Clamp01(decisionTimeRemaining / Mathf.Max(1f, configuredDecisionDuration));
@@ -1123,10 +1240,47 @@ public class CampusHUDController : MonoBehaviour
                     decisionTimerFill.color = decisionTimeRemaining <= 3f ? ColAccentRed : ColAccentBlue;
                 }
 
-                if (yesNoGroup != null) yesNoGroup.SetActive(!isDetentionPrompt);
+                if (yesNoGroup != null) yesNoGroup.SetActive(!isDetentionPrompt && !isNumberedChoicePrompt);
                 if (detentionGroup != null) detentionGroup.SetActive(isDetentionPrompt);
+                if (numberedChoiceGroup != null) numberedChoiceGroup.SetActive(isNumberedChoicePrompt);
 
-                if (isDetentionPrompt && state != null && state.Players.Count > 0)
+                if (decisionPanelRt != null)
+                {
+                    float targetHeight = isNumberedChoicePrompt && parsedChoices.Count > 3 ? 168f : 118f;
+                    decisionPanelRt.sizeDelta = new Vector2(860f, targetHeight);
+                }
+
+                if (isNumberedChoicePrompt)
+                {
+                    int count = Mathf.Min(parsedChoices.Count, numberedChoiceButtons.Length);
+                    int perRow = count <= 3 ? Mathf.Max(1, count) : 3;
+                    float btnW = perRow == 1 ? 360f : (perRow == 2 ? 360f : 262f);
+                    float gapX = 12f;
+                    float rowH = 42f;
+                    float gapY = 8f;
+
+                    for (int i = 0; i < numberedChoiceButtons.Length; i++)
+                    {
+                        bool active = i < count;
+                        if (numberedChoiceButtons[i] == null) continue;
+                        numberedChoiceButtons[i].gameObject.SetActive(active);
+                        if (!active) continue;
+
+                        int row = i / 3;
+                        int col = i % 3;
+                        int itemsInThisRow = Mathf.Min(3, count - row * 3);
+                        float totalRowW = itemsInThisRow * btnW + (itemsInThisRow - 1) * gapX;
+                        float startX = -totalRowW * 0.5f + btnW * 0.5f;
+                        float x = startX + col * (btnW + gapX);
+                        float y = -row * (rowH + gapY);
+
+                        RectTransform rt = numberedChoiceButtons[i].GetComponent<RectTransform>();
+                        rt.anchoredPosition = new Vector2(x, y);
+                        rt.sizeDelta = new Vector2(btnW, rowH);
+                        numberedChoiceLabels[i].text = $"[{i + 1}] {parsedChoices[i]}";
+                    }
+                }
+                else if (isDetentionPrompt && state != null && state.Players.Count > 0)
                 {
                     Player human = state.Players[0];
                     int fine = state.Level != null ? state.Level.DetentionFine : 50;
@@ -1150,16 +1304,41 @@ public class CampusHUDController : MonoBehaviour
         gameOverModalRoot.SetActive(true);
         if (tileInspector != null) tileInspector.ClearSelection();
 
+        // En-tête héroïque adapté (Victoire humaine émeraude/or vs Classement final ambre/bleu)
+        if (gameOverOuterBorder != null)
+            gameOverOuterBorder.color = gameOverHumanWon ? ColGold : ColAccentBlue;
+        if (gameOverHeroBg != null)
+            gameOverHeroBg.color = gameOverHumanWon
+                ? new Color(0.08f, 0.34f, 0.24f, 0.98f)
+                : new Color(0.13f, 0.19f, 0.32f, 0.98f);
+        if (gameOverHeroBadgeText != null)
+            gameOverHeroBadgeText.text = gameOverHumanWon
+                ? "BOURSE D'EXCELLENCE REMPORTÉE"
+                : "CLÔTURE DU SEMESTRE · BILAN OFFICIEL";
+
         gameOverTitleText.text = gameOverHumanWon
-            ? "VICTOIRE ! VOUS DÉCROCHEZ LA BOURSE D'EXCELLENCE"
-            : "FIN DU SEMESTRE — CLASSEMENT FINAL";
-        gameOverTitleText.color = gameOverHumanWon ? ColAccentGreen : ColAccentAmber;
+            ? "FÉLICITATIONS ! VOUS DOMINEZ LE CAMPUS"
+            : $"{ShortPlayerName(gameOverWinnerId).ToUpperInvariant()} REMPORTE LE SEMESTRE";
+        gameOverTitleText.color = gameOverHumanWon ? ColGold : ColTextMain;
 
-        string recordTag = isNewRecord ? "   [NOUVEAU RECORD !]" : $"   (Record du niveau : {bestScore})";
-        gameOverSubtitleText.text = $"Vainqueur : {ShortPlayerName(gameOverWinnerId)}  ·  Score final : {gameOverFinalScore}{recordTag}";
-
-        System.Text.StringBuilder sb = new System.Text.StringBuilder();
         GameState state = turnManager != null ? turnManager.State : null;
+        string levelInfo = (state != null && state.Level != null)
+            ? $"Niveau {state.Level.LevelNumber} ({state.Level.LevelName})"
+            : "Partie Campus Tycoon";
+        bool byElim = state != null && state.ActivePlayers.Count() <= 1;
+        string modeLabel = byElim ? "Victoire par élimination" : "Classement par fortune";
+        gameOverSubtitleText.text = $"{levelInfo}  ·  {modeLabel}  ·  Score final : <color=#F7C948>{gameOverFinalScore} pts</color>";
+
+        if (gameOverRecordPillBg != null && gameOverRecordPillText != null)
+        {
+            gameOverRecordPillBg.color = isNewRecord ? ColGold : new Color(0.18f, 0.23f, 0.33f, 0.95f);
+            gameOverRecordPillText.color = isNewRecord ? new Color(0.08f, 0.08f, 0.10f) : ColTextMuted;
+            gameOverRecordPillText.text = isNewRecord
+                ? $"NOUVEAU RECORD PERSONNEL : {bestScore} PTS !"
+                : $"RECORD DU NIVEAU : {bestScore} PTS";
+        }
+
+        // Remplit les 3 cartes podium classées avec barres proportionnelles et PlayerStats de Franck
         if (state != null)
         {
             var ranked = state.Players
@@ -1169,31 +1348,111 @@ public class CampusHUDController : MonoBehaviour
                 .ThenByDescending(p => p.Money)
                 .ToList();
 
-            int rank = 1;
-            foreach (Player p in ranked)
+            int maxWorth = Mathf.Max(1, ranked.Max(p => state.NetWorth(p.Index)));
+
+            for (int r = 0; r < 3; r++)
             {
-                int cash = p.Money;
+                if (podiumCardObj[r] == null) continue;
+                bool hasPlayer = r < ranked.Count;
+                podiumCardObj[r].SetActive(hasPlayer);
+                if (!hasPlayer) continue;
+
+                Player p = ranked[r];
+                int cash = Mathf.Max(0, p.Money);
                 int propVal = 0;
                 int upgVal = 0;
+                int ownedCount = 0;
                 foreach (BoardSquare sq in state.OwnedBy(p.Index))
                 {
+                    ownedCount++;
                     propVal += sq.Data.Price;
                     upgVal += sq.UpgradeLevel * sq.Data.UpgradeCost;
                 }
                 int total = cash + propVal + upgVal;
-                string who = p.IsHuman ? $"VOUS ({p.Character.DisplayName})" : $"IA {p.Index} ({p.Character.DisplayName})";
-                string status = p.IsBankrupt ? "  [ÉLIMINÉ]" : "";
-                sb.AppendLine($"#{rank}  {who}{status}");
-                sb.AppendLine($"     Fortune : {total} €   (Cash : {cash} €  +  Terrains : {propVal} €  +  Étages : {upgVal} €)");
-                rank++;
+
+                Color rankColor = p.IsBankrupt ? ColAccentRed : (r == 0 ? ColGold : (r == 1 ? ColSilver : ColBronze));
+                Color pCol = board != null ? board.GetPlayerColor(p.Index) : p.Character.TokenColor;
+
+                podiumAccentBar[r].color = rankColor;
+                podiumCardBg[r].color = p.IsBankrupt
+                    ? new Color(0.19f, 0.10f, 0.12f, 0.92f)
+                    : (r == 0 ? new Color(0.18f, 0.17f, 0.11f, 0.96f) : new Color(0.11f, 0.14f, 0.21f, 0.94f));
+
+                podiumMedalBg[r].color = rankColor;
+                podiumMedalText[r].color = (r == 0 || r == 1) && !p.IsBankrupt ? new Color(0.08f, 0.09f, 0.12f) : Color.white;
+                podiumMedalText[r].text = p.IsBankrupt
+                    ? "OUT\nFAILLITE"
+                    : (r == 0 ? "#1\nOR" : (r == 1 ? "#2\nARGENT" : "#3\nBRONZE"));
+
+                if (podiumPortraitImg[r] != null)
+                {
+                    Sprite sp = p.Character.Portrait != null
+                        ? p.Character.Portrait
+                        : (proceduralPortraits.TryGetValue(p.Character.Id, out Sprite proc) ? proc : null);
+                    podiumPortraitImg[r].sprite = sp;
+                    podiumPortraitImg[r].color = p.Character.Portrait != null ? Color.white : pCol;
+                }
+
+                string rolePrefix = p.IsHuman ? "VOUS" : $"IA {p.Index}";
+                podiumNameText[r].text = $"{rolePrefix}  ·  {p.Character.DisplayName}";
+
+                podiumStatusPillBg[r].color = p.IsBankrupt
+                    ? ColAccentRed
+                    : (r == 0 ? ColGold : new Color(0.20f, 0.26f, 0.36f, 1f));
+                podiumStatusPillText[r].color = (r == 0 && !p.IsBankrupt) ? new Color(0.08f, 0.08f, 0.10f) : Color.white;
+                podiumStatusPillText[r].text = p.IsBankrupt
+                    ? "ÉLIMINÉ"
+                    : (r == 0 ? "VAINQUEUR" : (r == 1 ? "2e PLACE" : "3e PLACE"));
+
+                podiumFortuneText[r].text = p.IsBankrupt ? "0 €" : $"{total} €";
+                podiumFortuneText[r].color = r == 0 && !p.IsBankrupt ? ColGold : ColTextMain;
+
+                // Barres empilées proportionnelles (Cash vert / Terrains bleu / Étages or)
+                float rCash = Mathf.Clamp01((float)cash / maxWorth);
+                float rProp = Mathf.Clamp01((float)propVal / maxWorth);
+                float rUpg = Mathf.Clamp01((float)upgVal / maxWorth);
+                float sum = rCash + rProp + rUpg;
+                if (sum > 1f) { rCash /= sum; rProp /= sum; rUpg /= sum; }
+
+                podiumBarCash[r].anchorMin = new Vector2(0f, 0f);
+                podiumBarCash[r].anchorMax = new Vector2(rCash, 1f);
+                podiumBarProps[r].anchorMin = new Vector2(rCash, 0f);
+                podiumBarProps[r].anchorMax = new Vector2(rCash + rProp, 1f);
+                podiumBarUpgrades[r].anchorMin = new Vector2(rCash + rProp, 0f);
+                podiumBarUpgrades[r].anchorMax = new Vector2(rCash + rProp + rUpg, 1f);
+
+                podiumBreakdownText[r].text =
+                    $"Cash : <color=#4CE090><b>{cash} €</b></color>   ·   " +
+                    $"Terrains : <color=#5BB2FF><b>{propVal} €</b></color> ({ownedCount} bien{(ownedCount > 1 ? "s" : "")})   ·   " +
+                    $"Étages : <color=#F7C948><b>{upgVal} €</b></color>";
+
+                // Statistiques détaillées (PlayerStats de Franck)
+                PlayerStats st = (state.Stats != null && p.Index < state.Stats.Length) ? state.Stats[p.Index] : null;
+                if (st != null)
+                {
+                    string roulettePart = st.RouletteNet != 0
+                        ? $"   ·   Roulette : <color={(st.RouletteNet > 0 ? "#4CE090" : "#F56565")}><b>{st.RouletteNet:+0;-0} €</b></color>"
+                        : "";
+                    podiumStatsText[r].text =
+                        $"Achats : <b>{st.PropertiesBought}</b>   ·   " +
+                        $"Étages bâtis : <b>{st.UpgradesBuilt}</b>   ·   " +
+                        $"Loyers reçus : <color=#4CE090><b>+{st.RentCollected} €</b></color>   ·   " +
+                        $"Loyers payés : <color=#F56565><b>-{st.RentPaid} €</b></color>   ·   " +
+                        $"Colle : <b>{st.TurnsInDetention}</b> tour{(st.TurnsInDetention > 1 ? "s" : "")}{roulettePart}";
+                }
+                else
+                {
+                    podiumStatsText[r].text = "Statistiques détaillées non disponibles.";
+                }
             }
         }
         else
         {
-            sb.AppendLine($"Gagnant : {ShortPlayerName(gameOverWinnerId)} — Score : {gameOverFinalScore}");
+            for (int r = 0; r < 3; r++)
+            {
+                if (podiumCardObj[r] != null) podiumCardObj[r].SetActive(false);
+            }
         }
-
-        gameOverLeaderboardText.text = sb.ToString().TrimEnd();
 
         if (btnNextLevel != null)
         {
@@ -1465,7 +1724,8 @@ public class CampusHUDController : MonoBehaviour
         rollPromptPanel.SetActive(false);
 
         decisionPanel = CreatePanel("DecisionPanel", inGameHudRoot.transform, new Color(0.09f, 0.14f, 0.24f, 0.96f));
-        SetAnchoredRect(decisionPanel.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 134f), new Vector2(820f, 114f));
+        decisionPanelRt = decisionPanel.GetComponent<RectTransform>();
+        SetAnchoredRect(decisionPanelRt, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 134f), new Vector2(860f, 118f));
 
         // Barre de progression du chrono 10 s
         GameObject timerBg = CreatePanel("TimerBg", decisionPanel.transform, new Color(0.20f, 0.24f, 0.34f, 1f));
@@ -1497,6 +1757,21 @@ public class CampusHUDController : MonoBehaviour
 
         Button btnDetentionWait = CreateButton("BtnWaitDetention", detentionGroup.transform, "Attendre 1 tour [T]", ColCardIdle, 16, () => TriggerVirtualKey(Key.T));
         SetAnchoredRect(btnDetentionWait.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(210f, 42f));
+
+        // Groupe Boutons Choix Numérotés [1]..[9] (Amélioration offerte / Vente forcée humaine)
+        numberedChoiceGroup = CreateUIObject("NumberedChoiceGroup", decisionPanel.transform);
+        SetAnchoredRect(numberedChoiceGroup.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -58f), new Vector2(820f, 100f));
+        for (int i = 0; i < 9; i++)
+        {
+            Key targetKey = Key.Digit1 + i;
+            Button cb = CreateButton($"BtnChoice_{i + 1}", numberedChoiceGroup.transform, $"[{i + 1}]", ColAccentBlue, 14, () => TriggerVirtualKey(targetKey));
+            SetAnchoredRect(cb.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(260f, 42f));
+            numberedChoiceButtons[i] = cb;
+            numberedChoiceLabels[i] = cb.GetComponentInChildren<Text>();
+            cb.gameObject.SetActive(false);
+        }
+        numberedChoiceGroup.SetActive(false);
+
         decisionPanel.SetActive(false);
 
         // Zone 1 : Info Système
@@ -1674,87 +1949,275 @@ public class CampusHUDController : MonoBehaviour
 
     private void BuildGameOverModal(Transform parent)
     {
-        gameOverModalRoot = CreatePanel("GameOverModal", parent, new Color(0.03f, 0.04f, 0.08f, 0.78f));
+        gameOverModalRoot = CreatePanel("GameOverModal", parent, new Color(0.02f, 0.03f, 0.07f, 0.84f));
         StretchFull(gameOverModalRoot.GetComponent<RectTransform>());
 
-        GameObject box = CreatePanel("GameOverBox", gameOverModalRoot.transform, new Color(0.08f, 0.10f, 0.16f, 0.96f));
-        SetAnchoredRect(box.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(780f, 520f));
+        // Cadre extérieur lumineux (Or en victoire / Bleu en fin de semestre)
+        GameObject outer = CreatePanel("GameOverOuterFrame", gameOverModalRoot.transform, ColGold);
+        SetAnchoredRect(outer.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1068f, 728f));
+        gameOverOuterBorder = outer.GetComponent<Image>();
 
-        gameOverTitleText = CreateText("Title", box.transform, "FIN DE PARTIE", 28, FontStyle.Bold, ColAccentGreen, TextAnchor.MiddleCenter);
-        SetAnchoredRect(gameOverTitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(-36f, 48f));
+        GameObject box = CreatePanel("GameOverBox", outer.transform, new Color(0.07f, 0.09f, 0.14f, 0.98f));
+        SetAnchoredRect(box.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1060f, 720f));
 
-        gameOverSubtitleText = CreateText("Subtitle", box.transform, "", 18, FontStyle.Bold, ColTextMain, TextAnchor.MiddleCenter);
-        SetAnchoredRect(gameOverSubtitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -78f), new Vector2(-36f, 34f));
+        // 1. Bandeau Héroïque Supérieur
+        GameObject hero = CreatePanel("HeroBanner", box.transform, new Color(0.08f, 0.34f, 0.24f, 0.98f));
+        SetAnchoredRect(hero.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 134f));
+        gameOverHeroBg = hero.GetComponent<Image>();
 
-        GameObject boardBg = CreatePanel("LeaderboardBg", box.transform, ColCardIdle);
-        SetAnchoredRect(boardBg.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -124f), new Vector2(700f, 250f));
-        gameOverLeaderboardText = CreateText("Leaderboard", boardBg.transform, "", 17, FontStyle.Normal, ColTextMain, TextAnchor.MiddleLeft);
-        StretchFull(gameOverLeaderboardText.rectTransform, 22f, 14f);
+        GameObject heroTopLine = CreatePanel("HeroGoldLine", hero.transform, ColGold);
+        SetAnchoredRect(heroTopLine.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 4f));
 
-        // Boutons Fin de Partie (4 boutons régulièrement espacés dans 780 px)
-        Button bReplay = CreateButton("BtnReplay", box.transform, "Rejouer", ColAccentGreen, 17, () =>
+        GameObject badgePill = CreatePanel("HeroBadgePill", hero.transform, new Color(0f, 0f, 0f, 0.28f));
+        SetAnchoredRect(badgePill.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(380f, 24f));
+        gameOverHeroBadgeText = CreateText("BadgeText", badgePill.transform, "BILAN DE FIN DE PARTIE", 13, FontStyle.Bold, ColGold, TextAnchor.MiddleCenter);
+        StretchFull(gameOverHeroBadgeText.rectTransform, 8f, 0f);
+
+        gameOverTitleText = CreateText("Title", hero.transform, "FIN DE PARTIE", 30, FontStyle.Bold, ColGold, TextAnchor.MiddleCenter);
+        SetAnchoredRect(gameOverTitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(-40f, 38f));
+
+        gameOverSubtitleText = CreateText("Subtitle", hero.transform, "", 17, FontStyle.Bold, ColTextMain, TextAnchor.MiddleCenter);
+        SetAnchoredRect(gameOverSubtitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -78f), new Vector2(-40f, 26f));
+
+        GameObject recPill = CreatePanel("RecordPill", hero.transform, ColGold);
+        SetAnchoredRect(recPill.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -106f), new Vector2(360f, 22f));
+        gameOverRecordPillBg = recPill.GetComponent<Image>();
+        gameOverRecordPillText = CreateText("RecordText", recPill.transform, "", 13, FontStyle.Bold, new Color(0.08f, 0.08f, 0.10f), TextAnchor.MiddleCenter);
+        StretchFull(gameOverRecordPillText.rectTransform, 8f, 0f);
+
+        // 2. Barre de titre du Podium + Légende de la barre de fortune
+        Text podiumHeader = CreateText("PodiumHeader", box.transform, "PODIUM & STATISTIQUES DU SEMESTRE", 15, FontStyle.Bold, ColAccentAmber, TextAnchor.MiddleLeft);
+        SetAnchoredRect(podiumHeader.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -146f), new Vector2(420f, 22f));
+
+        Text barLegend = CreateText("BarLegend", box.transform,
+            "Répartition :  <color=#4CE090>■ Cash</color>   <color=#5BB2FF>■ Terrains</color>   <color=#F7C948>■ Étages</color>",
+            14, FontStyle.Bold, ColTextMuted, TextAnchor.MiddleRight);
+        SetAnchoredRect(barLegend.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-40f, -146f), new Vector2(480f, 22f));
+
+        // 3. Trois Cartes Podium Structurées (#1 OR, #2 ARGENT, #3 BRONZE)
+        for (int r = 0; r < 3; r++)
+        {
+            GameObject card = CreatePanel($"PodiumCard_{r}", box.transform, ColCardIdle);
+            SetAnchoredRect(card.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -176f - r * 146f), new Vector2(980f, 134f));
+            podiumCardObj[r] = card;
+            podiumCardBg[r] = card.GetComponent<Image>();
+
+            // Barre d'accent latérale gauche
+            GameObject accent = CreatePanel("AccentBar", card.transform, ColGold);
+            SetAnchoredRect(accent.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(8f, 0f));
+            podiumAccentBar[r] = accent.GetComponent<Image>();
+
+            // Médaille de rang (#1 OR / #2 ARGENT / #3 BRONZE)
+            GameObject medal = CreatePanel("MedalBadge", card.transform, ColGold);
+            SetAnchoredRect(medal.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(20f, 0f), new Vector2(68f, 68f));
+            podiumMedalBg[r] = medal.GetComponent<Image>();
+            podiumMedalText[r] = CreateText("MedalText", medal.transform, $"#{r + 1}", 15, FontStyle.Bold, Color.black, TextAnchor.MiddleCenter);
+            podiumMedalText[r].resizeTextForBestFit = true;
+            podiumMedalText[r].resizeTextMinSize = 11;
+            podiumMedalText[r].resizeTextMaxSize = 16;
+            StretchFull(podiumMedalText[r].rectTransform, 4f, 4f);
+
+            // Portrait du personnage
+            GameObject pObj = CreateUIObject("Portrait", card.transform);
+            Image pImg = pObj.AddComponent<Image>();
+            SetAnchoredRect(pObj.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(100f, 0f), new Vector2(54f, 54f));
+            podiumPortraitImg[r] = pImg;
+
+            // Ligne 1 : Nom + Badge Statut + Fortune Totale à droite
+            podiumNameText[r] = CreateText("PlayerName", card.transform, "", 20, FontStyle.Bold, ColTextMain, TextAnchor.MiddleLeft);
+            SetAnchoredRect(podiumNameText[r].rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(170f, -10f), new Vector2(390f, 28f));
+
+            GameObject pill = CreatePanel("StatusPill", card.transform, ColGold);
+            SetAnchoredRect(pill.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(566f, -12f), new Vector2(130f, 24f));
+            podiumStatusPillBg[r] = pill.GetComponent<Image>();
+            podiumStatusPillText[r] = CreateText("StatusText", pill.transform, "", 13, FontStyle.Bold, Color.black, TextAnchor.MiddleCenter);
+            StretchFull(podiumStatusPillText[r].rectTransform, 4f, 0f);
+
+            podiumFortuneText[r] = CreateText("FortuneTotal", card.transform, "1000 €", 25, FontStyle.Bold, ColGold, TextAnchor.MiddleRight);
+            SetAnchoredRect(podiumFortuneText[r].rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-18f, -8f), new Vector2(220f, 32f));
+
+            // Ligne 2 : Barre de fortune empilée proportionnelle (Cash / Terrains / Étages)
+            GameObject barBg = CreatePanel("FortuneBarBg", card.transform, new Color(0.06f, 0.08f, 0.12f, 0.95f));
+            SetAnchoredRect(barBg.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(170f, -46f), new Vector2(-188f, 12f));
+
+            GameObject bCash = CreatePanel("BarCash", barBg.transform, new Color(0.24f, 0.84f, 0.52f, 1f));
+            podiumBarCash[r] = bCash.GetComponent<RectTransform>();
+            StretchFull(podiumBarCash[r]);
+
+            GameObject bProps = CreatePanel("BarProps", barBg.transform, new Color(0.28f, 0.66f, 0.98f, 1f));
+            podiumBarProps[r] = bProps.GetComponent<RectTransform>();
+            StretchFull(podiumBarProps[r]);
+
+            GameObject bUpg = CreatePanel("BarUpgrades", barBg.transform, ColGold);
+            podiumBarUpgrades[r] = bUpg.GetComponent<RectTransform>();
+            StretchFull(podiumBarUpgrades[r]);
+
+            // Ligne 3 : Détail chiffré Cash / Terrains / Étages
+            podiumBreakdownText[r] = CreateText("Breakdown", card.transform, "", 15, FontStyle.Normal, ColTextMain, TextAnchor.MiddleLeft);
+            SetAnchoredRect(podiumBreakdownText[r].rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(170f, -64f), new Vector2(-188f, 24f));
+
+            // Ligne 4 : Bandeau sombre avec statistiques de partie (PlayerStats)
+            GameObject statsStrip = CreatePanel("StatsStrip", card.transform, new Color(0.06f, 0.08f, 0.13f, 0.82f));
+            SetAnchoredRect(statsStrip.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(170f, 10f), new Vector2(-188f, 28f));
+            podiumStatsText[r] = CreateText("StatsText", statsStrip.transform, "", 13, FontStyle.Normal, ColTextMuted, TextAnchor.MiddleLeft);
+            StretchFull(podiumStatsText[r].rectTransform, 10f, 0f);
+        }
+
+        // 4. Séparateur + Barre d'actions inférieure (4 boutons équilibrés dans 1060 px)
+        GameObject divider = CreatePanel("FooterDivider", box.transform, new Color(1f, 1f, 1f, 0.12f));
+        SetAnchoredRect(divider.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 92f), new Vector2(980f, 1.5f));
+
+        Button bReplay = CreateButton("BtnReplay", box.transform, "Rejouer", ColAccentGreen, 18, () =>
         {
             if (launcher != null) launcher.RestartCurrentGame();
         });
-        SetAnchoredRect(bReplay.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(40f, 36f), new Vector2(160f, 50f));
+        SetAnchoredRect(bReplay.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(40f, 22f), new Vector2(220f, 52f));
 
-        btnNextLevel = CreateButton("BtnNextLevel", box.transform, "Niveau suivant", ColAccentBlue, 17, () =>
+        btnNextLevel = CreateButton("BtnNextLevel", box.transform, "Niveau suivant", ColAccentBlue, 18, () =>
         {
             if (launcher != null) launcher.LaunchNextLevel();
         });
-        SetAnchoredRect(btnNextLevel.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(214f, 36f), new Vector2(166f, 50f));
+        SetAnchoredRect(btnNextLevel.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(293f, 22f), new Vector2(220f, 52f));
 
-        Button bMenu = CreateButton("BtnReturnMenu", box.transform, "Menu Principal", ColAccentAmber, 17, () =>
+        Button bMenu = CreateButton("BtnReturnMenu", box.transform, "Menu Principal", ColAccentAmber, 18, () =>
         {
             if (launcher != null) launcher.ReturnToMainMenu();
         });
-        SetAnchoredRect(bMenu.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(394f, 36f), new Vector2(172f, 50f));
+        SetAnchoredRect(bMenu.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(547f, 22f), new Vector2(220f, 52f));
 
-        Button bQuit = CreateButton("BtnQuitEnd", box.transform, "Quitter", ColAccentRed, 17, () =>
+        Button bQuit = CreateButton("BtnQuitEnd", box.transform, "Quitter", ColAccentRed, 18, () =>
         {
             if (launcher != null) launcher.QuitApplication();
             else Application.Quit();
         });
-        SetAnchoredRect(bQuit.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(580f, 36f), new Vector2(160f, 50f));
+        SetAnchoredRect(bQuit.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(800f, 22f), new Vector2(220f, 52f));
 
         gameOverModalRoot.SetActive(false);
     }
 
     private void BuildRulesModal(Transform parent)
     {
-        rulesModalRoot = CreatePanel("RulesModal", parent, new Color(0.03f, 0.04f, 0.08f, 0.78f));
+        rulesModalRoot = CreatePanel("RulesModal", parent, new Color(0.02f, 0.03f, 0.07f, 0.84f));
         StretchFull(rulesModalRoot.GetComponent<RectTransform>());
 
-        GameObject box = CreatePanel("RulesBox", rulesModalRoot.transform, new Color(0.08f, 0.11f, 0.17f, 0.97f));
-        SetAnchoredRect(box.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820f, 560f));
+        // Cadre extérieur accentué + panneau principal 1160x760 en 2 colonnes parfaitement alignées
+        GameObject outer = CreatePanel("RulesOuterFrame", rulesModalRoot.transform, ColAccentBlue);
+        SetAnchoredRect(outer.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1168f, 768f));
 
-        Text title = CreateText("Title", box.transform, "RÈGLES RAPIDES & COMMANDES — CAMPUS TYCOON", 22, FontStyle.Bold, ColAccentAmber, TextAnchor.MiddleCenter);
-        SetAnchoredRect(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(-40f, 40f));
+        GameObject box = CreatePanel("RulesBox", outer.transform, new Color(0.07f, 0.10f, 0.16f, 0.98f));
+        SetAnchoredRect(box.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1160f, 760f));
 
-        string rulesText =
-            "OBJECTIF\n" +
-            "Terminer le semestre (12 ou 15 tours) avec la plus grande fortune totale (argent + valeur des terrains + coût des étages), ou éliminer les 2 rivaux IA par faillite.\n\n" +
-            "RÈGLES CLÉS\n" +
-            "- Passer par La Rentrée rapporte +150 €. Un double permet de rejouer une seule fois.\n" +
-            "- Posséder les 2 terrains d'un groupe double le loyer (2R) et débloque les améliorations (Niv. 1 = 5R, Niv. 2 = 12R, Niv. 3 = 22R · 1 niveau max par terrain et par tour).\n" +
-            "- Chaque personnage dispose d'un pouvoir unique utilisable 1 fois par partie.\n" +
-            "- Niveau 3 : la Roulette du BDE permet de miser 50 € sur 1 dé (1-2 : 0 € · 3-4 : 100 € · 5-6 : 200 €).\n" +
-            "- En cas de dette, vos biens sont revendus à 50 %. Si cela ne suffit pas, c'est la faillite !\n\n" +
-            "COMMANDES (CLAVIER ET SOURIS)\n" +
-            "- Lancer les dés : [Espace] ou bouton dédié · Passer l'animation des dés : [Clic gauche]\n" +
-            "- Décisions (Achat, Étage, Pouvoir, Roulette, Billet) : [O] Oui / [N] Non ou boutons à l'écran (chrono 10 s)\n" +
-            "- Sortir de Colle : [P] Payer 50 € · [B] Billet d'absence · [T] Attendre 1 tour\n" +
-            "- Inspecter une case : [Clic gauche] sur n'importe quelle tuile 3D du plateau\n" +
-            "- Caméra : [Clic droit + Souris] orbiter · [A / Q / D] ou [Flèches] tourner · [Molette] zoom · [R] recentrer\n" +
-            "- Raccourcis : [V] Mode Turbo · [M] Son ON/OFF · [H] Aide · [Échap] Pause";
+        // En-tête stylisé
+        GameObject header = CreatePanel("RulesHeader", box.transform, new Color(0.11f, 0.16f, 0.26f, 1f));
+        SetAnchoredRect(header.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 72f));
 
-        Text body = CreateText("Body", box.transform, rulesText, 16, FontStyle.Normal, ColTextMain, TextAnchor.UpperLeft);
-        SetAnchoredRect(body.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -6f), new Vector2(-56f, -150f));
+        GameObject headerLine = CreatePanel("HeaderGoldStripe", header.transform, ColGold);
+        SetAnchoredRect(headerLine.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 4f));
 
-        Button closeBtn = CreateButton("BtnCloseRules", box.transform, "Fermer", ColAccentBlue, 17, () => SetRulesModalOpen(false));
-        SetAnchoredRect(closeBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 24f), new Vector2(200f, 46f));
+        Text title = CreateText("Title", header.transform, "RÈGLES RAPIDES & COMMANDES", 24, FontStyle.Bold, ColGold, TextAnchor.MiddleLeft);
+        SetAnchoredRect(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(32f, -10f), new Vector2(-120f, 32f));
+
+        Text sub = CreateText("Sub", header.transform, "Campus Tycoon · Tout ce qu'il faut pour conquérir le campus et battre les 2 rivaux IA", 14, FontStyle.Italic, ColTextMuted, TextAnchor.MiddleLeft);
+        SetAnchoredRect(sub.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(32f, -42f), new Vector2(-120f, 22f));
+
+        Button topClose = CreateButton("BtnTopCloseRules", header.transform, "X", new Color(0.20f, 0.24f, 0.34f, 0.9f), 16, () => SetRulesModalOpen(false));
+        SetAnchoredRect(topClose.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-22f, 0f), new Vector2(38f, 38f));
+
+        // ==================== COLONNE GAUCHE : RÈGLES DU JEU (3 CARTES, y: -88 -> -676) ====================
+        GameObject cardObj = CreateInfoCard(box.transform, "Card_Objectif", "OBJECTIF & VICTOIRE", ColAccentGreen, 32f, -88f, 536f, 122f);
+        Text txtObj = CreateText("Body", cardObj.transform,
+            "Terminez le semestre (<color=#F7C948><b>12 ou 15 tours</b></color>) avec la plus grande <b>fortune</b> :\n" +
+            "<color=#4CE090><b>Fortune = Cash + Prix des terrains + Coût des étages</b></color>\n" +
+            "Mettre les 2 IA en faillite = victoire immédiate (<color=#F7C948><b>+50 pts</b></color> / tour restant).",
+            13, FontStyle.Normal, ColTextMain, TextAnchor.UpperLeft);
+        txtObj.lineSpacing = 1.15f;
+        SetAnchoredRect(txtObj.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(6f, -18f), new Vector2(-34f, -46f));
+
+        GameObject cardBoard = CreateInfoCard(box.transform, "Card_Plateau", "PLATEAU, MONOPOLES & ÉTAGES", ColAccentBlue, 32f, -224f, 536f, 240f);
+        Text txtBoard = CreateText("Body", cardBoard.transform,
+            "• <b>La Rentrée</b> : passage = <color=#4CE090><b>+150 €</b></color> · <b>Foyer</b> : <color=#4CE090><b>+50 €</b></color> · <b>Taxe</b> : <color=#F56565><b>-100 €</b></color>.\n" +
+            "• <b>Double aux dés</b> : vous rejouez <color=#F7C948><b>1 fois max</b></color> (sauf Colle ou faillite).\n" +
+            "• <b>Monopole</b> (2 terrains du groupe) : loyer <color=#5BB2FF><b>×2 (2R)</b></color> + débloque les étages :\n" +
+            "  <color=#F7C948><b>Niv. 1 = 5R</b></color>  ·  <color=#F7C948><b>Niv. 2 = 12R</b></color>  ·  <color=#F7C948><b>Niv. 3 = 22R</b></color> (1 niv. max / terrain / tour).\n" +
+            "• <b>Gares</b> : 25 € (1 gare) / 60 € (2 gares) · <b>Machine à café</b> : <b>5 × dés</b>.\n" +
+            "• <b>Roulette BDE (Niv. 3)</b> : mise 50 € (1 dé) → 1–2 : 0 € · 3–4 : 100 € · 5–6 : <color=#4CE090><b>200 €</b></color>.",
+            13, FontStyle.Normal, ColTextMain, TextAnchor.UpperLeft);
+        txtBoard.lineSpacing = 1.18f;
+        SetAnchoredRect(txtBoard.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(6f, -18f), new Vector2(-34f, -46f));
+
+        GameObject cardPowers = CreateInfoCard(box.transform, "Card_Pouvoirs", "POUVOIRS UNIQUES (1×/PARTIE) & FAILLITE", ColAccentPurple, 32f, -478f, 536f, 198f);
+        Text txtPowers = CreateText("Body", cardPowers.transform,
+            "• <color=#F57C7C><b>Major de promo</b></color> (<i>Dossier béton</i>) : double un loyer reçu d'un rival.\n" +
+            "• <color=#B794F4><b>Fêtard du BDE</b></color> (<i>Soirée mémorable</i>) : annule un loyer ou une taxe.\n" +
+            "• <color=#4FD1C5><b>Le Techos</b></color> (<i>Relance</i>) : relance les dés avant mouvement (garde le 2e).\n" +
+            "• <b>Cartes & Événements</b> : 12 cartes surprises + événements de semestre (1 tour).\n" +
+            "• <b>Dette & Faillite</b> : vente forcée à <color=#F7C948><b>50 %</b></color> (au choix) ; sinon élimination.",
+            13, FontStyle.Normal, ColTextMain, TextAnchor.UpperLeft);
+        txtPowers.lineSpacing = 1.18f;
+        SetAnchoredRect(txtPowers.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(6f, -18f), new Vector2(-34f, -46f));
+
+        // ==================== COLONNE DROITE : COMMANDES AVEC BADGES TOUCHES (2 CARTES, y: -88 -> -676) ====================
+        GameObject cardPlayCtrl = CreateInfoCard(box.transform, "Card_PlayControls", "COMMANDES — JOUER VOTRE TOUR", ColAccentAmber, 592f, -88f, 536f, 258f);
+        float rowY = -48f;
+        AddKeycapRow(cardPlayCtrl.transform, "ESPACE", "Lancer les dés (ou cliquer sur le bouton vert)", ref rowY, 40f);
+        AddKeycapRow(cardPlayCtrl.transform, "CLIC GAUCHE", "Passer immédiatement l'animation des dés", ref rowY, 40f);
+        AddKeycapRow(cardPlayCtrl.transform, "O  /  N", "Oui / Non (achat, étage, pouvoir, Roulette · 10 s)", ref rowY, 40f);
+        AddKeycapRow(cardPlayCtrl.transform, "1  ..  9", "Choisir un bien (étage offert ou vente forcée)", ref rowY, 40f);
+        AddKeycapRow(cardPlayCtrl.transform, "P · B · T", "Sortir de Colle : Payer 50 €, Billet ou Attendre", ref rowY, 40f);
+
+        GameObject cardCamCtrl = CreateInfoCard(box.transform, "Card_CamControls", "CAMÉRA, INSPECTION & RACCOURCIS", ColAccentCyan, 592f, -360f, 536f, 316f);
+        rowY = -48f;
+        AddKeycapRow(cardCamCtrl.transform, "CLIC CASE", "Inspecter les loyers et le propriétaire d'une case", ref rowY, 43f);
+        AddKeycapRow(cardCamCtrl.transform, "CLIC DROIT", "Maintenir + glisser pour orbiter autour du campus", ref rowY, 43f);
+        AddKeycapRow(cardCamCtrl.transform, "A Q D · ← →", "Tourner la caméra (AZERTY/QWERTY) · Molette : Zoom", ref rowY, 43f);
+        AddKeycapRow(cardCamCtrl.transform, "R", "Recentrer doucement la caméra sur la vue initiale", ref rowY, 43f);
+        AddKeycapRow(cardCamCtrl.transform, "V  ·  M", "Mode Turbo (×3.5) ON/OFF · Couper/activer le son", ref rowY, 43f);
+        AddKeycapRow(cardCamCtrl.transform, "H  ·  ÉCHAP", "Ouvrir/fermer cette aide · Menu Pause & Musique", ref rowY, 43f);
+
+        // Pied de page avec astuce + bouton Fermer
+        GameObject footerDiv = CreatePanel("RulesFooterDiv", box.transform, new Color(1f, 1f, 1f, 0.12f));
+        SetAnchoredRect(footerDiv.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 74f), new Vector2(1096f, 1.5f));
+
+        Text footerTip = CreateText("FooterTip", box.transform,
+            "<color=#F7C948><b>Astuce :</b></color> cliquez sur n'importe quelle case du plateau 3D pour afficher sa carte de propriété et ses loyers en direct !",
+            14, FontStyle.Normal, ColTextMuted, TextAnchor.MiddleLeft);
+        SetAnchoredRect(footerTip.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(32f, 20f), new Vector2(-280f, 34f));
+
+        Button closeBtn = CreateButton("BtnCloseRules", box.transform, "Compris !", ColAccentGreen, 17, () => SetRulesModalOpen(false));
+        SetAnchoredRect(closeBtn.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-32f, 16f), new Vector2(200f, 44f));
 
         rulesModalRoot.SetActive(false);
+    }
+
+    private GameObject CreateInfoCard(Transform parent, string name, string headerTitle, Color accentColor, float x, float y, float w, float h)
+    {
+        GameObject card = CreatePanel(name, parent, new Color(0.11f, 0.15f, 0.22f, 0.95f));
+        SetAnchoredRect(card.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, y), new Vector2(w, h));
+
+        GameObject leftBar = CreatePanel("AccentStripe", card.transform, accentColor);
+        SetAnchoredRect(leftBar.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(5f, 0f));
+
+        GameObject headerBg = CreatePanel("CardHeaderBg", card.transform, new Color(accentColor.r, accentColor.g, accentColor.b, 0.16f));
+        SetAnchoredRect(headerBg.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 34f));
+
+        Text hdr = CreateText("CardHeader", headerBg.transform, headerTitle, 14, FontStyle.Bold, accentColor, TextAnchor.MiddleLeft);
+        SetAnchoredRect(hdr.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(-24f, 0f));
+
+        return card;
+    }
+
+    private void AddKeycapRow(Transform cardParent, string keyLabel, string description, ref float y, float rowStep = 40f)
+    {
+        GameObject keyPill = CreatePanel("Key_" + keyLabel, cardParent, ColKeycap);
+        SetAnchoredRect(keyPill.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, y), new Vector2(126f, 28f));
+
+        Text keyTxt = CreateText("KeyText", keyPill.transform, keyLabel, 13, FontStyle.Bold, ColGold, TextAnchor.MiddleCenter);
+        StretchFull(keyTxt.rectTransform, 4f, 0f);
+
+        Text descTxt = CreateText("DescText", cardParent, description, 13, FontStyle.Normal, ColTextMain, TextAnchor.MiddleLeft);
+        SetAnchoredRect(descTxt.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(154f, y), new Vector2(-168f, 28f));
+
+        y -= rowStep;
     }
 
     // ==================== UTILITAIRES DE CONSTRUCTION UGUI ====================
@@ -1784,6 +2247,7 @@ public class CampusHUDController : MonoBehaviour
         t.fontStyle = style;
         t.color = color;
         t.alignment = alignment;
+        t.supportRichText = true;
         t.horizontalOverflow = HorizontalWrapMode.Wrap;
         t.verticalOverflow = VerticalWrapMode.Overflow;
         t.raycastTarget = false;
