@@ -106,7 +106,7 @@ Le score final correspond à la fortune du gagnant ; une victoire par éliminati
 
 - Caméra et lisibilité : l'angle d'inclinaison par défaut (46°) surplombe le plateau pour offrir une lecture stratégique complète ; le ciel et l'horizon du décor ne deviennent pleinement visibles qu'en inclinant la caméra au clic droit + glisser vertical (réglable entre 18° et 84°). Les noms et prix posés à plat sur les cases deviennent moins lisibles sous un angle très rasant, et au niveau 1 le panneau « Lancer les dés » peut ponctuellement chevaucher les cases du bord inférieur selon le cadrage.
 - Cohabitation de panneaux UI à droite : si le joueur ouvre simultanément le panneau « Cerveau de l'IA » (touche I, dessiné en IMGUI à droite) et la fiche d'inspection d'une case 3D (clic gauche sur une case, panneau UGUI à droite), les deux zones peuvent se superposer jusqu'à la fermeture de l'un d'eux (touche I ou bouton X / Échap).
-- Aspect visuel et audio : l'ensemble de la 3D, des portraits et de l'audio étant généré de façon 100 % procédurale en C#, le rendu reste volontairement géométrique/stylisé (sans textures PBR haute définition ni modèles sculptés) et la bande sonore est une boucle de synthèse PCM légère (16 s) sans curseurs fins de volume séparés en jeu (seuls les boutons Son global ON/OFF et Musique calme ON/OFF sont disponibles). La police utilisée pour l'UI et les libellés 3D est la police système/intégrée (LegacyRuntime.ttf) plutôt que des polices SDF TextMeshPro.
+- Aspect visuel et audio : l'ensemble de la 3D, des portraits et de l'audio étant généré de façon 100 % procédurale en C#, le rendu reste volontairement géométrique/stylisé (sans textures PBR haute définition ni modèles sculptés) et la bande sonore est une boucle générée par script (16 s) sans curseurs fins de volume séparés en jeu (seuls les boutons Son global ON/OFF et Musique calme ON/OFF sont disponibles). La police utilisée pour l'UI et les libellés 3D est la police système/intégrée (LegacyRuntime.ttf) plutôt que des polices SDF TextMeshPro.
 - Périmètre fonctionnel : il n'existe pas de sauvegarde de partie en cours (seul le meilleur score par niveau est mémorisé dans PlayerPrefs), ni de mode multijoueur humain, ni de menu d'options graphiques (résolution/plein écran). Enfin, les prix, loyers et gains constituent un premier équilibrage qui peut encore être affiné par des campagnes de simulation plus longues.
 [À COMPLÉTER — MALICK : limites et bugs connus côté intelligence artificielle.]
 
@@ -170,24 +170,24 @@ Le sol, les arbres, les immeubles, les lampadaires, les étoiles, le ciel, le br
 
 3.2.2 Les outils mathématiques et algorithmiques retenus
 
-- Quaternions et coordonnées sphériques (OrbitalCamera, ProceduralDiceRoller, PawnSplineMover) : l'orientation de la caméra est construite par composition de deux rotations élémentaires Q = AngleAxis(yaw, Up) * AngleAxis(pitch, Right) avec pitch borné à [18°, 84°] pour écarter tout Gimbal Lock. Pour les dés, une table de 6 quaternions cibles amène exactement la face souhaitée vers +Y, composée avec un lacet aléatoire autour de Y, puis interpolée par Quaternion.Slerp depuis une rotation de vrille à décélération quadratique (1 - t)^2 * 1080°.
-- Amortissement exponentiel indépendant du framerate : au lieu d'un Lerp(a, b, k * dt) dépendant du nombre d'images par seconde, tous les lissages (caméra, volume musical, transitions de lumière, orientation des pions) utilisent le facteur exact f = 1 - exp(-lambda * dt), garantissant un comportement identique à 30, 60 ou 144 FPS.
-- Courbes de Bézier quadratiques et dérivée tangente (PawnSplineMover) : chaque saut suit la courbe B(t) = (1 - t)^2 * P0 + 2(1 - t)t * P1 + t^2 * P2 (avec P1 au sommet de l'arche), et l'orientation du pion suit la dérivée analytique B'(t) = 2(1 - t)(P1 - P0) + 2t(P2 - P1) via Quaternion.LookRotation et Slerp.
-- Courbes d'easing et rebonds trigonométriques : rebond des dés en double arche sinusoïdale sin(pi * u) (rebond principal + second rebond amorti à 25 %) et animation élastique des bâtiments par fonction cubique EaseOutBack (léger dépassement vertical à la construction).
-- Construction de maillages procéduraux et instanciation GPU : génération directe des tableaux vertices / uvs / triangles multi-sous-maillages (2 sous-maillages par case biseautée, 3 sous-maillages par bâtiment : socle groupe, murs, toiture/corniches propriétaire) avec recalcul des normales et des bornes. Le partage d'un matériau URP unique coloré via MaterialPropertyBlock évite la création d'instances de matériaux à l'exécution.
-- Géométrie projective, Raycast / SphereCast, Billboard et colorimétrie HSV : inspection des cases 3D par Physics.Raycast filtré par EventSystem.IsPointerOverGameObject() ; anti-collision caméra par Physics.SphereCastAll filtré par hiérarchie ; auto-ajustement mathématique de characterSize des libellés 3D à partir de la largeur/profondeur utile de chaque case (garantissant 0 débordement sur les 22 cases) ; badges propriétaires 3D alignés face caméra en LateUpdate (billboard) avec shader URP/Unlit insensible aux ombres nocturnes ; rehaussement des couleurs de joueurs en espace HSV (Color.RGBToHSV / HSVToRGB, saturation >= 0,72 et valeur >= 0,86) pour garantir un contraste net sur le plateau et de nuit.
-- Synthèse sonore numérique (DSP) en PCM temps réel (CampusAudioManager) : synthèse additive d'harmoniques pondérées dans des tableaux flottants injectés via AudioClip.Create et SetData ; boucle musicale lo-fi de 16 s à 22 050 Hz (accords Fmaj7 -> Em7 -> Dm7 -> Cmaj9 + mélodie feutrée) avec enveloppes attaque/déclin exponentiel, ligne à retard circulaire (modulo totalSamples pour bouclage sans clic), filtre passe-bas IIR à 1 pôle y[n] = y[n-1] + 0,35 * (x[n] - y[n-1]) et normalisation de crête.
-- Découplage événementiel et injection d'entrées : patron Observateur sur CampusEvents pour synchroniser HUD, audio et plateau 3D ; pont bouton UI -> Input System par InputSystem.QueueStateEvent afin de piloter TurnManager au clic sans modifier la logique de Franck ; pool statique de 16 lignes réutilisables dans un ScrollRect + RectMask2D pour le panneau Loyers [L] (zéro instanciation en jeu) et calcul des montants via RentCalculator.Rent.
+- Quaternions et coordonnées sphériques (OrbitalCamera, ProceduralDiceRoller) : l'orientation orbitale est construite par composition de quaternions Q = Q_yaw * Q_pitch (inclinaison bornée entre 18° et 84° pour éviter le Gimbal Lock). Pour les dés, une table de 6 quaternions cibles amène exactement la face souhaitée vers +Y, interpolée via Quaternion.Slerp pendant la rotation.
+- Lissage indépendant du framerate : plutôt qu'un simple Lerp(a, b, k * dt) qui dépend du nombre d'images par seconde, tous les lissages (caméra, zoom, transitions) utilisent un amortissement exponentiel f = 1 - exp(-lambda * dt), garantissant un comportement identique à 30, 60 ou 144 FPS.
+- Courbes de Bézier quadratiques (PawnSplineMover) : chaque saut de pion case par case (et la grande parabole d'expulsion vers la Colle) suit la courbe B(t) = (1 - t)^2 * P0 + 2(1 - t)t * P1 + t^2 * P2, avec sa dérivée tangente B'(t) = 2(1 - t)(P1 - P0) + 2t(P2 - P1) pour orienter le pion dans le sens du mouvement.
+- Courbes de rebond et d'animation : le rebond des dés combine deux arches sinusoïdales h(u) = sin(pi * u) (rebond principal puis second rebond amorti à 25 %), et l'apparition/amélioration d'un bâtiment utilise une courbe cubique EaseOutBack pour un léger effet ressort.
+- Maillages procéduraux et optimisation : génération des cases et des bâtiments par script (Mesh à plusieurs sous-maillages) en partageant un seul matériau URP coloré via MaterialPropertyBlock, ce qui évite de dupliquer les matériaux en mémoire.
+- Raycast, SphereCast, Billboard et couleurs HSV : détection du clic sur une case 3D par Physics.Raycast (en ignorant les clics sur l'UI), anti-collision caméra via Physics.SphereCastAll, redimensionnement automatique du texte sur les cases, badges propriétaires orientés face caméra (Unlit pour rester lisibles de nuit) et léger éclaircissement des couleurs des joueurs en HSV pour mieux les distinguer du plateau.
+- Audio généré par script (CampusAudioManager) : effets sonores courts et boucle musicale calme créés directement en code via AudioClip.Create (notes simples avec fondu progressif), sans embarquer de fichiers audio externes.
+- Découplage événementiel et UI : abonnement à CampusEvents (patron Observateur) pour mettre à jour le HUD, les sons et le plateau en direct, et panneau des loyers [L] alimenté directement par RentCalculator.Rent.
 
 URLs consultées durant la recherche mathématique et algorithmique :
-- Courbes de Bézier (définition et dérivées) : https://en.wikipedia.org/wiki/B%C3%A9zier_curve
-- Amortissement exponentiel indépendant du framerate (Rory Driscoll) : http://www.rorydriscoll.com/2016/03/07/frame-rate-independent-damping-using-lerp
-- Fonctions d'easing et formule EaseOutBack : https://easings.net/
+- Courbes de Bézier : https://en.wikipedia.org/wiki/B%C3%A9zier_curve
+- Lissage indépendant du framerate (Rory Driscoll) : http://www.rorydriscoll.com/2016/03/07/frame-rate-independent-damping-using-lerp
+- Fonctions d'easing (EaseOutBack) : https://easings.net/
 - Unity Scripting API — Quaternion.Slerp : https://docs.unity3d.com/ScriptReference/Quaternion.Slerp.html
-- Unity Scripting API — Mesh procédural : https://docs.unity3d.com/ScriptReference/Mesh.html
+- Unity Scripting API — Mesh : https://docs.unity3d.com/ScriptReference/Mesh.html
 - Unity Scripting API — MaterialPropertyBlock : https://docs.unity3d.com/ScriptReference/MaterialPropertyBlock.html
 - Unity Scripting API — Physics.SphereCastAll : https://docs.unity3d.com/ScriptReference/Physics.SphereCastAll.html
-- Unity Scripting API — AudioClip.Create (synthèse PCM) : https://docs.unity3d.com/ScriptReference/AudioClip.Create.html
+- Unity Scripting API — AudioClip.Create : https://docs.unity3d.com/ScriptReference/AudioClip.Create.html
 - Unity Scripting API — Color.RGBToHSV : https://docs.unity3d.com/ScriptReference/Color.RGBToHSV.html
 
 3.2.3 La recherche de plugins, bibliothèques et SDK existants
@@ -197,7 +197,7 @@ Avant de coder chaque brique de la Vue, une veille a été menée sur les soluti
 - Trajectoires courbes et animations :
   · Unity Splines (gratuit, officiel — courbes de Bézier/Catmull-Rom éditables en scène) : https://docs.unity3d.com/Manual/com.unity.splines.html
   · DOTween (Demigiant, version gratuite / Pro payante — référence du tweening d'animations et d'UI sous Unity) : https://dotween.demigiant.com/
-  · PrimeTween (gratuit, open-source — alternative moderne zéro-allocation à DOTween) : https://github.com/KyryloKuzyk/PrimeTween
+  · PrimeTween (gratuit, open-source — tweening léger) : https://github.com/KyryloKuzyk/PrimeTween
 - Modélisation et assets 3D :
   · Unity ProBuilder (gratuit, officiel — prototypage de géométries directement dans l'éditeur) : https://docs.unity3d.com/Manual/com.unity.probuilder.html
   · Kenney Assets (gratuit, licence CC0 — bibliothèques de modèles 3D low-poly et d'éléments d'UI) : https://kenney.nl/
@@ -210,14 +210,12 @@ Avant de coder chaque brique de la Vue, une veille a été menée sur les soluti
 
 3.2.4 Le choix d'implémentation (code maison vs plugins)
 
-J'ai fait le choix d'une implémentation 100 % maison en C# pour l'ensemble de la couche Vue (12 scripts dans Assets/Scripts/View/, dont 11 scripts runtime et 1 outil d'installation éditeur, soit environ 7 300 lignes au total), en m'appuyant uniquement sur les briques natives de Unity 6 (URP, UGUI, Input System, Physics et AudioSource) sans importer aucun plugin tiers.
+J'ai choisi de coder moi-même la couche Vue en C# (12 scripts dans Assets/Scripts/View/) en m'appuyant uniquement sur les outils natifs de Unity 6 (URP, UGUI, Input System, Physics et AudioSource), sans importer de plugin externe.
 
-Ce choix repose sur cinq arguments techniques concrets :
-1) Contrôle absolu et déterminisme : pour les dés (ProceduralDiceRoller), aucune librairie physique ou de tween générique n'offrait un lancer aussi simple, déterministe à 100 % sur la face cible, borné à 2 s et interruptible à la frame près. De même, la génération procédurale des 16/20/24 cases et des bâtiments (ProceduralBoardGenerator, ProceduralBuildingGenerator) reste directement pilotée par le LevelData de Franck : changer le nombre de cases ou un groupe dans les données met immédiatement à jour la géométrie 3D, les cadres et les badges sans refaire aucun prefab.
-2) Maîtrise mathématique et pédagogique : implémenter directement les Quaternions, les courbes de Bézier et leur dérivée, l'amortissement exponentiel, le maillage procédural multi-sous-maillages et la synthèse DSP (filtre passe-bas, écho circulaire) répond directement aux objectifs techniques du module E4FI.
-3) Légèreté et portabilité du rendu : l'absence de packs 3D externes, de middlewares audio (FMOD/Wwise) et de plugins Asset Store garde une archive source légère, rapide à recompiler et garantit un build Standalone Windows sans dépendance native externe ni risque d'assets manquants ou de licences ambiguës.
-4) Travail collaboratif Git sans conflits : construire l'interface UGUI intégralement en code (CampusHUDController) plutôt que dans de gros fichiers YAML de scène ou des feuilles UXML/USS multiples a éliminé les conflits de fusion sur Scene_Main.unity et permis une intégration fluide avec les branches de Franck et Malick.
-5) Adéquation à l'échelle du projet : Cinemachine, Splines, FMOD ou Wwise sont excellents sur des productions de grande envergure, mais sur un jeu de plateau ciblé, leur configuration et leur empreinte auraient été disproportionnées par rapport à des composants spécialisés, lisibles et immédiatement déboguables par toute l'équipe.
+- Mieux adapté aux besoins du jeu : pour garantir un lancer de dés toujours fidèle au résultat logique (en moins de 2 s et ignorable au clic) et un plateau généré directement depuis LevelData (16, 20 ou 24 cases), des scripts sur mesure étaient plus simples et plus fiables que l'adaptation d'outils génériques.
+- Projet léger et sans dépendance : se passer de plugins tiers (Cinemachine, DOTween, FMOD, packs 3D) garde une archive propre, sans problème de licence ni risque de casse au moment du build.
+- Moins de conflits Git en équipe : construire l'interface UGUI par script évite de modifier sans cesse Scene_Main.unity et facilite le travail en parallèle avec Franck et Malick.
+- Intérêt pédagogique : implémenter directement la caméra orbitale, les courbes de Bézier et les maillages procéduraux permet de comprendre réellement leur fonctionnement plutôt que d'utiliser un plugin clé en main.
 
 3.3 Partie de Malick : intelligence artificielle
 
@@ -237,7 +235,7 @@ Choix d'implémentation, entre code maison et plugins, avec arguments :
   · Modèles 3D (plateau, cases biseautées, bâtiments Niv. 0 à 3, cour centrale, arbres, bancs, gares, machine à café, roulette, pions, accessoires de personnages, dés à points, cadres et badges propriétaires) : 100 % générés de manière procédurale en C# à l'aide des API Mesh et primitives natives de Unity 6000.3.10f1 (gratuit / moteur Unity).
   · Matériaux et shaders : 2 matériaux URP créés par l'équipe (Mat_Campus_URP.mat et Mat_Building.mat) utilisant les shaders natifs Unity « Universal Render Pipeline/Lit » et « Universal Render Pipeline/Unlit » (gratuit / package officiel com.unity.render-pipelines.universal).
   · Textures, portraits et polices UI : portraits vectoriels des 3 personnages générés procéduralement en mémoire dans des Texture2D ; police intégrée Unity LegacyRuntime.ttf (repli sur les polices système Segoe UI / Arial / Liberation Sans, gratuit).
-  · Sons et musique : 100 % générés par synthèse procédurale DSP en C# dans CampusAudioManager.cs (boucle musicale calme 16 s et 13 effets sonores en PCM). Zéro fichier audio externe (.wav/.mp3/.ogg).
+  · Sons et musique : 100 % générés par script en C# dans CampusAudioManager.cs (boucle musicale calme 16 s et 13 effets sonores). Zéro fichier audio externe (.wav/.mp3/.ogg).
 [À COMPLÉTER — MALICK : confirmer s'il n'y a aucun asset externe côté IA (icônes, sprites ou autres).]
 
 
