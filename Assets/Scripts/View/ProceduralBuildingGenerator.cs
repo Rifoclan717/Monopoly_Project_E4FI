@@ -35,7 +35,7 @@ public class ProceduralBuildingGenerator : MonoBehaviour
     [Min(0.2f)] public float roofHeight = 0.45f;
 
     [Header("Palette de Couleurs (Synchronisée avec le Plateau / Personnages)")]
-    public Color wallColor = new Color(0.95f, 0.93f, 0.88f); // Pierre claire universitaire
+    public Color wallColor = new Color(0.97f, 0.96f, 0.93f); // Pierre claire universitaire bien contrastée
     public Color unownedRoofColor = new Color(0.32f, 0.35f, 0.40f); // Ardoise neutre
     public Color[] playerOwnerColors = new Color[]
     {
@@ -160,6 +160,18 @@ public class ProceduralBuildingGenerator : MonoBehaviour
     }
 
     /// <summary>
+    /// Renvoie la hauteur locale approximative du sommet visuel du bâtiment selon son niveau (0 à 3)
+    /// pour ancrer proprement le badge propriétaire 3D juste au-dessus.
+    /// </summary>
+    public float GetVisualTopHeight()
+    {
+        if (buildingLevel <= 0) return ownerId >= 0 ? foundationHeight + 0.66f : foundationHeight + 0.10f;
+        if (buildingLevel == 1) return foundationHeight + (floorHeight * 1.08f) + (roofHeight * 1.22f);
+        if (buildingLevel == 2) return foundationHeight + (floorHeight * 1.92f) + (roofHeight * 1.18f);
+        return foundationHeight + (floorHeight * 2.55f) + (roofHeight * 2.15f) + 0.24f;
+    }
+
+    /// <summary>
     /// Reconstruit le maillage procédural complet selon le niveau (0 à 3).
     /// </summary>
     public void RebuildMesh()
@@ -188,18 +200,18 @@ public class ProceduralBuildingGenerator : MonoBehaviour
 
         if (buildingLevel == 0)
         {
-            // Niveau 0 : Petite dalle intérieure de terrain constructible
+            // Niveau 0 : Dalle intérieure de terrain constructible (sobre et vide tant que libre)
             float slabTop = foundationHeight + 0.03f;
             AddBox(Vector3.zero, baseWidth * 0.82f, baseDepth * 0.82f, foundationHeight, slabTop, trisWalls);
 
             // Si le terrain est acheté sans amélioration (ownerId >= 0),
-            // afficher clairement la couleur du propriétaire (bordure encadrante + borne/enseigne)
+            // bordure épaisse surélevée + mât avec fanion bien visible aux couleurs du propriétaire
             if (ownerId >= 0)
             {
-                float borderW = baseWidth * 0.88f;
-                float borderD = baseDepth * 0.88f;
-                float borderThickness = Mathf.Min(baseWidth, baseDepth) * 0.11f;
-                float borderYMax = slabTop + 0.07f;
+                float borderW = baseWidth * 0.94f;
+                float borderD = baseDepth * 0.92f;
+                float borderThickness = Mathf.Min(baseWidth, baseDepth) * 0.14f;
+                float borderYMax = slabTop + 0.10f;
 
                 float halfZ = (borderD - borderThickness) * 0.5f;
                 float halfX = (borderW - borderThickness) * 0.5f;
@@ -208,78 +220,93 @@ public class ProceduralBuildingGenerator : MonoBehaviour
                 AddBox(new Vector3(-halfX, 0f, 0f), borderThickness, borderD - 2f * borderThickness, foundationHeight, borderYMax, trisRoofOwner);
                 AddBox(new Vector3(halfX, 0f, 0f), borderThickness, borderD - 2f * borderThickness, foundationHeight, borderYMax, trisRoofOwner);
 
-                // Borne / panneau de propriété au centre-arrière de la parcelle
-                Vector3 signPos = new Vector3(0f, 0f, borderD * 0.18f);
-                AddBox(signPos, borderW * 0.12f, borderD * 0.12f, slabTop, slabTop + 0.24f, trisWalls);
-                AddBox(signPos, borderW * 0.46f, borderD * 0.24f, slabTop + 0.22f, slabTop + 0.34f, trisRoofOwner);
-                AddPitchedRoof(signPos, borderW * 0.50f, borderD * 0.28f, slabTop + 0.34f, slabTop + 0.44f, trisRoofOwner);
+                // Socle + mât + grand fanion propriétaire au centre de la parcelle
+                Vector3 polePos = new Vector3(-borderW * 0.16f, 0f, 0f);
+                AddBox(polePos, 0.24f, 0.24f, slabTop, slabTop + 0.10f, trisRoofOwner);
+                AddBox(polePos, 0.07f, 0.07f, slabTop + 0.10f, slabTop + 0.62f, trisWalls);
+                AddBox(polePos + new Vector3(0.24f, 0f, 0f), 0.44f, 0.08f, slabTop + 0.34f, slabTop + 0.60f, trisRoofOwner);
             }
         }
         else if (buildingLevel == 1)
         {
-            // NIVEAU 1 (5R) : Petit bâtiment de campus (1 étage + porche + toit à 2 pans)
-            float w = baseWidth * 0.72f;
-            float d = baseDepth * 0.72f;
-            float yTop = foundationHeight + floorHeight;
+            // NIVEAU 1 (5R) : Pavillon de campus très identifiable (socle propriétaire + corniche ceinturante + grand toit pentu + porche)
+            float w = baseWidth * 0.76f;
+            float d = baseDepth * 0.76f;
+            float hWall = floorHeight * 1.08f;
+            float yTop = foundationHeight + hWall;
 
-            AddBox(Vector3.zero, w, d, foundationHeight, yTop, trisWalls);
+            // Liseré de base couleur propriétaire autour du bâtiment
+            AddBox(Vector3.zero, w * 1.12f, d * 1.12f, foundationHeight, foundationHeight + 0.09f, trisRoofOwner);
+            // Corps principal murs clairs
+            AddBox(Vector3.zero, w, d, foundationHeight + 0.09f, yTop - 0.09f, trisWalls);
+            // Corniche supérieure couleur propriétaire faisant le tour des 4 façades
+            AddBox(Vector3.zero, w * 1.08f, d * 1.08f, yTop - 0.09f, yTop, trisRoofOwner);
 
-            float porchW = w * 0.38f;
-            float porchD = d * 0.22f;
-            Vector3 porchCenter = new Vector3(0f, 0f, -(d * 0.5f + porchD * 0.45f));
-            AddBox(porchCenter, porchW, porchD, foundationHeight, foundationHeight + floorHeight * 0.65f, trisWalls);
-            AddPitchedRoof(porchCenter, porchW * 1.15f, porchD * 1.15f, foundationHeight + floorHeight * 0.65f, foundationHeight + floorHeight * 0.88f, trisRoofOwner);
+            // Porche avant avec toiture propriétaire
+            float porchW = w * 0.42f;
+            float porchD = d * 0.24f;
+            Vector3 porchCenter = new Vector3(0f, 0f, -(d * 0.5f + porchD * 0.44f));
+            AddBox(porchCenter, porchW, porchD, foundationHeight, foundationHeight + hWall * 0.62f, trisWalls);
+            AddPitchedRoof(porchCenter, porchW * 1.22f, porchD * 1.22f, foundationHeight + hWall * 0.62f, foundationHeight + hWall * 0.90f, trisRoofOwner);
 
-            AddPitchedRoof(Vector3.zero, w * 1.14f, d * 1.14f, yTop, yTop + roofHeight, trisRoofOwner);
+            // Grand toit à 2 pans débordant et pentu aux couleurs du propriétaire
+            AddPitchedRoof(Vector3.zero, w * 1.20f, d * 1.24f, yTop, yTop + roofHeight * 1.22f, trisRoofOwner);
         }
         else if (buildingLevel == 2)
         {
-            // NIVEAU 2 (12R) : Bâtiment universitaire moyen (2 étages + aile latérale + cheminée)
-            float mainW = baseWidth * 0.62f;
-            float mainD = baseDepth * 0.76f;
-            float yTopMain = foundationHeight + (floorHeight * 1.85f);
+            // NIVEAU 2 (12R) : Bâtiment universitaire moyen (2 étages + aile latérale + cheminée + bandeaux propriétaire)
+            float mainW = baseWidth * 0.64f;
+            float mainD = baseDepth * 0.78f;
+            float yTopMain = foundationHeight + (floorHeight * 1.92f);
 
             Vector3 mainCenter = new Vector3(-baseWidth * 0.12f, 0f, 0f);
-            AddBox(mainCenter, mainW, mainD, foundationHeight, yTopMain, trisWalls);
-            AddPitchedRoof(mainCenter, mainW * 1.14f, mainD * 1.14f, yTopMain, yTopMain + roofHeight, trisRoofOwner);
+            // Socle + murs + ceinture intermédiaire + corniche haute en couleur propriétaire
+            AddBox(mainCenter, mainW * 1.10f, mainD * 1.10f, foundationHeight, foundationHeight + 0.09f, trisRoofOwner);
+            AddBox(mainCenter, mainW, mainD, foundationHeight + 0.09f, yTopMain - 0.08f, trisWalls);
+            AddBox(mainCenter, mainW * 1.08f, mainD * 1.08f, foundationHeight + floorHeight * 0.92f, foundationHeight + floorHeight * 1.06f, trisRoofOwner);
+            AddBox(mainCenter, mainW * 1.08f, mainD * 1.08f, yTopMain - 0.08f, yTopMain, trisRoofOwner);
+            AddPitchedRoof(mainCenter, mainW * 1.18f, mainD * 1.20f, yTopMain, yTopMain + roofHeight * 1.18f, trisRoofOwner);
 
-            AddBox(mainCenter, mainW * 1.04f, mainD * 1.04f, foundationHeight + floorHeight * 0.9f, foundationHeight + floorHeight * 1.0f, trisSocleGroup);
+            float wingW = baseWidth * 0.40f;
+            float wingD = baseDepth * 0.60f;
+            float yTopWing = foundationHeight + (floorHeight * 1.28f);
+            Vector3 wingCenter = new Vector3(baseWidth * 0.24f, 0f, -baseDepth * 0.04f);
 
-            float wingW = baseWidth * 0.38f;
-            float wingD = baseDepth * 0.58f;
-            float yTopWing = foundationHeight + (floorHeight * 1.25f);
-            Vector3 wingCenter = new Vector3(baseWidth * 0.24f, 0f, -baseDepth * 0.05f);
-
-            AddBox(wingCenter, wingW, wingD, foundationHeight, yTopWing, trisWalls);
-            AddPitchedRoof(wingCenter, wingW * 1.14f, wingD * 1.14f, yTopWing, yTopWing + (roofHeight * 0.8f), trisRoofOwner);
+            AddBox(wingCenter, wingW * 1.10f, wingD * 1.10f, foundationHeight, foundationHeight + 0.09f, trisRoofOwner);
+            AddBox(wingCenter, wingW, wingD, foundationHeight + 0.09f, yTopWing - 0.07f, trisWalls);
+            AddBox(wingCenter, wingW * 1.08f, wingD * 1.08f, yTopWing - 0.07f, yTopWing, trisRoofOwner);
+            AddPitchedRoof(wingCenter, wingW * 1.18f, wingD * 1.20f, yTopWing, yTopWing + (roofHeight * 0.90f), trisRoofOwner);
 
             Vector3 chimneyPos = mainCenter + new Vector3(-mainW * 0.28f, 0f, mainD * 0.22f);
-            AddBox(chimneyPos, 0.18f, 0.18f, yTopMain + roofHeight * 0.2f, yTopMain + roofHeight * 1.15f, trisWalls);
+            AddBox(chimneyPos, 0.18f, 0.18f, yTopMain + roofHeight * 0.2f, yTopMain + roofHeight * 1.18f, trisWalls);
         }
         else if (buildingLevel >= 3)
         {
-            // NIVEAU 3 (22R) : Grand Complexe / Amphi Prestigieux (Double corps + toit mansardé + flèche)
-            float mainW = baseWidth * 0.88f;
-            float mainD = baseDepth * 0.78f;
-            float h1 = foundationHeight + (floorHeight * 1.35f);
-            float h2 = h1 + (floorHeight * 1.15f);
+            // NIVEAU 3 (22R) : Grand Complexe / Amphi Prestigieux (Double corps + toit mansardé + haute flèche propriétaire)
+            float mainW = baseWidth * 0.90f;
+            float mainD = baseDepth * 0.80f;
+            float h1 = foundationHeight + (floorHeight * 1.38f);
+            float h2 = h1 + (floorHeight * 1.17f);
 
-            AddBox(Vector3.zero, mainW, mainD, foundationHeight, h1, trisWalls);
-            AddBox(Vector3.zero, mainW * 1.05f, mainD * 1.05f, h1, h1 + 0.08f, trisSocleGroup);
+            AddBox(Vector3.zero, mainW * 1.08f, mainD * 1.08f, foundationHeight, foundationHeight + 0.10f, trisRoofOwner);
+            AddBox(Vector3.zero, mainW, mainD, foundationHeight + 0.10f, h1, trisWalls);
+            // Corniche de séparation entre les 2 étages en couleur propriétaire
+            AddBox(Vector3.zero, mainW * 1.08f, mainD * 1.08f, h1, h1 + 0.11f, trisRoofOwner);
 
-            float upperW = mainW * 0.78f;
-            float upperD = mainD * 0.78f;
-            AddBox(Vector3.zero, upperW, upperD, h1 + 0.08f, h2, trisWalls);
+            float upperW = mainW * 0.80f;
+            float upperD = mainD * 0.80f;
+            AddBox(Vector3.zero, upperW, upperD, h1 + 0.11f, h2 - 0.08f, trisWalls);
+            AddBox(Vector3.zero, upperW * 1.08f, upperD * 1.08f, h2 - 0.08f, h2, trisRoofOwner);
 
             Vector3 frontCenter = new Vector3(0f, 0f, -(mainD * 0.5f + 0.10f));
-            AddBox(frontCenter, mainW * 0.42f, 0.22f, foundationHeight, h2 + 0.05f, trisWalls);
-            AddPitchedRoof(frontCenter, mainW * 0.48f, 0.28f, h2 + 0.05f, h2 + roofHeight * 0.75f, trisRoofOwner);
+            AddBox(frontCenter, mainW * 0.44f, 0.24f, foundationHeight, h2 + 0.05f, trisWalls);
+            AddPitchedRoof(frontCenter, mainW * 0.52f, 0.30f, h2 + 0.05f, h2 + roofHeight * 0.85f, trisRoofOwner);
 
-            AddMansardRoof(Vector3.zero, upperW * 1.12f, upperD * 1.12f, upperW * 0.55f, upperD * 0.55f, h2, h2 + roofHeight * 1.15f, trisRoofOwner);
+            AddMansardRoof(Vector3.zero, upperW * 1.16f, upperD * 1.16f, upperW * 0.56f, upperD * 0.56f, h2, h2 + roofHeight * 1.18f, trisRoofOwner);
 
-            float spireBaseY = h2 + roofHeight * 1.15f;
-            AddBox(Vector3.zero, upperW * 0.22f, upperD * 0.22f, spireBaseY, spireBaseY + 0.22f, trisWalls);
-            AddPyramidSpire(Vector3.zero, upperW * 0.26f, upperD * 0.26f, spireBaseY + 0.22f, spireBaseY + 0.22f + roofHeight * 0.95f, trisRoofOwner);
+            float spireBaseY = h2 + roofHeight * 1.18f;
+            AddBox(Vector3.zero, upperW * 0.24f, upperD * 0.24f, spireBaseY, spireBaseY + 0.24f, trisWalls);
+            AddPyramidSpire(Vector3.zero, upperW * 0.30f, upperD * 0.30f, spireBaseY + 0.24f, spireBaseY + 0.24f + roofHeight * 0.97f, trisRoofOwner);
         }
 
         generatedMesh.SetVertices(vertices);

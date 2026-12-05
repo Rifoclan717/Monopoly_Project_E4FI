@@ -1,0 +1,256 @@
+CAMPUS TYCOON — NOTES DE VERSION (ReleaseNotes.txt)
+Mini-projet technique Unity · E4FI 2026-2027
+
+Équipe
+  Franck Matimba : logique métier, données, création des niveaux et décor procédural
+  Mohamed Farah  : vue 3D procédurale, caméra, animations, interface UGUI, scènes et audio procédural
+  Malick Djiré   : intelligence artificielle (Utility AI, simulateur et panneau Cerveau de l'IA)
+
+Moteur et outils : Unity 6000.3.10f1, C#, pipeline URP (Universal Render Pipeline), nouveau système d'entrée (Input System), UGUI.
+
+Les passages repérés par [À COMPLÉTER — NOM] reviennent à la personne indiquée et doivent être remplis avant l'envoi final.
+
+
+══════════════════════════════════════════════════════════════
+SOMMAIRE
+══════════════════════════════════════════════════════════════
+
+  1. Instructions du jeu
+  2. Remarques particulières
+  3. Analyse technique
+  4. Origine des assets
+  5. Captures d'écran
+
+
+══════════════════════════════════════════════════════════════
+1. INSTRUCTIONS DU JEU
+══════════════════════════════════════════════════════════════
+
+1.1 Présentation
+
+Campus Tycoon est un jeu de plateau en trois dimensions inspiré du Monopoly, transposé dans l'univers d'un campus universitaire. Le joueur affronte deux rivaux pilotés par l'intelligence artificielle : tous trois se disputent la bourse d'excellence en achetant les bâtiments du campus, en encaissant des loyers et en investissant pour les faire grimper. Une partie a été pensée pour durer moins de quinze minutes.
+
+1.2 Lancement
+
+Il suffit d'ouvrir Campus Tycoon.exe. Le menu principal apparaît par-dessus le plateau en 3D animé en orbite lente : on choisit un niveau parmi les trois proposés (avec aperçu 3D instantané du plateau et de son ambiance lumineuse) et l'un des trois personnages. Un clic sur « Lancer la partie » démarre aussitôt.
+
+1.3 Les commandes et l'interface
+
+Lancer les dés : touche Espace, ou bouton vert « Lancer les dés » à l'écran.
+Passer l'animation des dés : clic gauche sur le plateau ou bouton « Passer animation ».
+Répondre à une décision (achat, amélioration, pouvoir, Roulette, Billet d'absence) : touche O pour oui, touche N pour non, ou les boutons cliquables Oui / Non à l'écran.
+Choix parmi plusieurs biens (vente forcée en cas de dette ou carte « Amélioration offerte ») : touches 1 à 9 ou boutons numérotés cliquables [1]..[9] affichés dans le panneau de décision.
+Sortir de la Colle : touche P pour payer 50 €, touche B pour utiliser un Billet d'absence, touche T pour attendre un tour (ou boutons dédiés à l'écran).
+Inspecter une case (grille complète des loyers, coût d'étage et propriétaire) : clic gauche sur n'importe quelle case 3D du plateau.
+Consulter la liste des loyers et le patrimoine (Vous, IA 1 et IA 2) : touche L, bouton « Loyers & Patrimoine (Vous / IA) [L] » en haut à gauche, ou clic direct sur la carte d'un joueur dans le HUD. Le panneau affiche trois onglets comparatifs en direct, les loyers réels (tenant compte des monopoles, niveaux et événements du semestre), le prochain palier d'amélioration et permet de cliquer une ligne pour surligner et inspecter la case sur le plateau 3D.
+Orienter la caméra : clic droit maintenu + glisser la souris pour orbiter librement (azimut et inclinaison), touches A, Q, D ou flèches gauche/droite pour tourner (compatible AZERTY et QWERTY), molette pour zoomer/dézoomer, touche R pour recentrer doucement la vue.
+Barre d'outils en haut à droite : IA rapide (accélère les tours des rivaux), mode Turbo ×3,5 (touche V), couper/activer le son global (touche M), recentrer la caméra (touche R), guide Règles & Commandes (touche H) et menu Pause (touche Échap, permettant aussi d'activer/couper séparément la musique calme d'ambiance).
+Cerveau de l'IA : la touche I ouvre un panneau qui détaille les paramètres et les dernières décisions des rivaux, avec leur score d'utilité et leur justification. Il sert à observer le raisonnement de l'IA et n'influence jamais la partie.
+
+Chaque décision du joueur est limitée à dix secondes (matérialisées par une barre de progression) : passé ce délai, le jeu considère que le joueur refuse ou choisit l'option par défaut (sans gaspiller son pouvoir).
+
+Lecture visuelle du plateau 3D :
+Les cases libres affichent uniquement leur dalle et leur bande de groupe. Dès qu'une case est achetée, un cadre périmétrique bi-contraste apparaît autour de la case (liseré doré pour les biens du joueur humain, blanc pour ceux des IA, doublé de la couleur du propriétaire) ainsi qu'un badge 3D flottant toujours lisible face caméra (« VOUS », « IA 1 » ou « IA 2 », suivi du niveau « N1 », « N2 » ou « N3 »). Chaque niveau de bâtiment possède une silhouette distincte (parcelle avec drapeau au Niv. 0, pavillon à corniche et toit colorés au Niv. 1, bâtiment double-aile avec cheminée au Niv. 2, grand complexe à mansarde et flèche au Niv. 3).
+
+1.4 Les trois niveaux
+
+Le niveau 1, « Première semaine », sert d'initiation : seize cases, 1 200 € de départ, douze tours, une IA facile et aucun événement du semestre.
+Le niveau 2, « Mi-semestre », constitue le plateau de référence : vingt cases, 1 000 € de départ, quinze tours, deux événements du semestre et une IA de niveau normal.
+Le niveau 3, « Semestre en folie », est le plus exigeant : vingt-quatre cases, 1 000 € de départ, quinze tours, trois événements du semestre, un groupe de terrains supplémentaire (le groupe Or), la Roulette du BDE et une IA difficile.
+
+Le décor change avec le niveau : plein jour au niveau 1, crépuscule au niveau 2, nuit étoilée au niveau 3.
+
+1.5 Les personnages et leurs pouvoirs
+
+Chaque personnage détient un pouvoir unique, utilisable une seule fois par partie, que ce soit par le joueur humain ou par l'IA qui l'incarne. Pour le joueur humain, le pouvoir n'est pas déclenché à vide : le jeu le propose automatiquement (O / N, 10 secondes) au moment précis où il est utile ; en cas de refus, le pouvoir reste disponible pour plus tard.
+- Le Major de promo, ambitieux et agressif, dispose de « Dossier béton » : proposé lorsqu'un rival tombe sur l'une de ses cases, il double le loyer que ce rival doit lui verser.
+- Le Fêtard du BDE, chaotique et imprévisible, dispose de « Soirée mémorable » : proposé lorsqu'il doit régler un loyer ou une taxe, il annule intégralement le paiement.
+- Le Techos, calculateur et prudent, dispose de « Relance » : proposé juste après le lancer de dés et avant le déplacement, il relance les deux dés et conserve le second résultat.
+
+1.6 Le déroulement d'un tour
+
+Un tour commence par le lancer de deux dés à six faces. Le pion avance du total obtenu, puis la case d'arrivée est résolue : achat d'un terrain libre, paiement d'un loyer, pioche d'une carte, taxe, Foyer étudiant (+50 €) ou case spéciale. Passer par La Rentrée (case 0) ou s'y arrêter en avançant rapporte 150 € (un recul ou un envoi en Colle ne déclenche pas ce bonus). Quand les deux dés sont identiques, le joueur rejoue une seule fois (sauf envoi en Colle ou faillite) ; un second double ne donne pas de nouveau rejeu.
+Une fois la case résolue, le joueur entre en phase d'actions et peut améliorer n'importe lequel de ses terrains en monopole (sans avoir besoin que son pion soit dessus), à raison d'un niveau maximum par terrain et par tour. Puis la main passe au joueur suivant.
+
+1.7 L'économie du campus
+
+Un terrain libre doit être acheté immédiatement ou laissé libre ; dans ce cas il reste achetable aux tours suivants. Posséder les deux terrains d'un même groupe de couleur forme un monopole : le loyer de base double et les améliorations deviennent possibles. En partant d'un loyer de base R, la progression est la suivante : R sans monopole, 2R avec monopole, puis 5R, 12R et 22R aux niveaux d'amélioration 1, 2 et 3.
+Les gares rapportent 25 € quand leur propriétaire en possède une, et 60 € quand il possède les deux. La machine à café rapporte cinq fois le résultat des dés du joueur qui s'y arrête (soit 35 € en moyenne).
+Les enchères, les échanges et les hypothèques n'existent pas dans cette version. On ne peut vendre qu'en cas de dette, quand l'argent manque pour payer : un terrain ou un étage rapporte alors la moitié de son prix d'achat, et les étages d'un terrain doivent être revendus avant le terrain lui-même.
+
+1.8 La Colle et les cartes Événement
+
+La Colle remplace la prison. On y est envoyé par la case Rattrapage ou par une carte : le pion y est immédiatement transféré, le tour s'arrête et les 150 € de La Rentrée ne sont pas versés. Au début de son tour suivant, le joueur choisit entre payer 50 € (P) pour jouer immédiatement, utiliser un Billet d'absence (B) pour sortir gratuitement et jouer, ou passer un tour (T). La Colle dure donc un tour au maximum, et un propriétaire continue d'encaisser ses loyers même lorsqu'il s'y trouve.
+Les cases Événement piochent dans un paquet unique de douze cartes tirées au hasard sans remise. Une carte sortie ne revient qu'une fois les douze jouées, après quoi le paquet est reconstitué. La carte « Billet d'absence » reste en main jusqu'à son utilisation (elle permet soit de sortir gratuitement de Colle, soit d'annuler un loyer à payer).
+
+1.9 Les événements du semestre
+
+À certains tours, un événement global est tiré au sort sans jamais se répéter au cours d'une même partie. Il est annoncé par une bannière en haut de l'écran (accompagnée d'une variation d'ambiance lumineuse) et reste actif pendant un tour de table. La Journée portes ouvertes double tous les loyers de terrains. La Grève du RER supprime le loyer des gares (0 €). Les Soldes de la rentrée divisent par deux le prix des améliorations. Le Forum entreprises verse 20 € par terrain possédé à la fin du tour de table.
+
+1.10 La Roulette du BDE
+
+Réservée au niveau 3, la roulette propose un pari simple : le joueur paie 50 € et lance un seul dé (la roue 3D de la case s'anime en parallèle). Un 1 ou un 2 ne rapporte rien ; un 3 ou un 4 rapporte 100 € ; un 5 ou un 6 rapporte 200 €. Le gain net moyen est donc de +50 € par pari.
+
+1.11 Victoire, défaite et score
+
+La partie se termine à l'issue du dernier tour : celui qui possède la plus grande fortune totale (argent comptant + prix d'achat des terrains + coût des améliorations construites) l'emporte. En cas d'égalité, on départage par le nombre de biens, puis par l'argent comptant. La partie s'arrête également plus tôt dans deux cas : lorsqu'un seul joueur reste en jeu, ou lorsque le joueur humain fait faillite.
+Un joueur est en faillite quand il ne peut plus payer, même après avoir vendu tout ce qu'il possède. Ses terrains retournent alors à la banque, libres et sans amélioration.
+Le score final correspond à la fortune du gagnant ; une victoire par élimination ajoute 50 points par tour restant. L'écran de fin de partie affiche le podium complet (#1 Or, #2 Argent, #3 Bronze), la répartition graphique Cash / Terrains / Étages ainsi que les statistiques du semestre (achats, étages bâtis, loyers reçus/payés, tours en Colle, bilan Roulette). Le meilleur score de chaque niveau est sauvegardé localement d'une partie à l'autre.
+
+
+══════════════════════════════════════════════════════════════
+2. REMARQUES PARTICULIÈRES
+══════════════════════════════════════════════════════════════
+
+2.1 Limites et bugs connus
+
+- Caméra et lisibilité : l'angle d'inclinaison par défaut (46°) surplombe le plateau pour offrir une lecture stratégique complète ; le ciel et l'horizon du décor ne deviennent pleinement visibles qu'en inclinant la caméra au clic droit + glisser vertical (réglable entre 18° et 84°). Les noms et prix posés à plat sur les cases deviennent moins lisibles sous un angle très rasant, et au niveau 1 le panneau « Lancer les dés » peut ponctuellement chevaucher les cases du bord inférieur selon le cadrage.
+- Cohabitation de panneaux UI à droite : si le joueur ouvre simultanément le panneau « Cerveau de l'IA » (touche I, dessiné en IMGUI à droite) et la fiche d'inspection d'une case 3D (clic gauche sur une case, panneau UGUI à droite), les deux zones peuvent se superposer jusqu'à la fermeture de l'un d'eux (touche I ou bouton X / Échap).
+- Aspect visuel et audio : l'ensemble de la 3D, des portraits et de l'audio étant généré de façon 100 % procédurale en C#, le rendu reste volontairement géométrique/stylisé (sans textures PBR haute définition ni modèles sculptés) et la bande sonore est une boucle de synthèse PCM légère (16 s) sans curseurs fins de volume séparés en jeu (seuls les boutons Son global ON/OFF et Musique calme ON/OFF sont disponibles). La police utilisée pour l'UI et les libellés 3D est la police système/intégrée (LegacyRuntime.ttf) plutôt que des polices SDF TextMeshPro.
+- Périmètre fonctionnel : il n'existe pas de sauvegarde de partie en cours (seul le meilleur score par niveau est mémorisé dans PlayerPrefs), ni de mode multijoueur humain, ni de menu d'options graphiques (résolution/plein écran). Enfin, les prix, loyers et gains constituent un premier équilibrage qui peut encore être affiné par des campagnes de simulation plus longues.
+[À COMPLÉTER — MALICK : limites et bugs connus côté intelligence artificielle.]
+
+2.2 Pistes d'amélioration
+
+- Caméra et confort visuel : ajouter un contrôle au clavier de l'inclinaison verticale (pitch) et une vue par défaut légèrement plus basse pour mieux profiter du ciel et des bâtiments environnants ; ajouter des effets de particules URP (confettis de victoire, étincelles de construction, pièces sur les loyers) et un verrouillage mutuel automatique entre le panneau Cerveau de l'IA [I] et l'inspecteur de case.
+- Interface et options : proposer un véritable menu d'options (curseurs de volume Musique / SFX, choix de la résolution et mode fenêtré/plein écran, vitesse de l'IA personnalisable), migrer le texte vers TextMeshPro (rendu SDF plus fin à toutes les résolutions) et ajouter la sauvegarde/reprise d'une partie en cours.
+- Direction artistique et audio : enrichir les bâtiments procéduraux avec des fenêtres éclairées, des textures procédurales de façades et plusieurs thèmes musicaux calmes variant selon l'heure du niveau (matin / crépuscule / nuit).
+- Jeu et IA : affiner l'équilibrage économique par des campagnes de simulation plus larges et envisager, à plus long terme, un mode multijoueur local (hotseat) ou réseau.
+[À COMPLÉTER — MALICK : vos pistes d'amélioration côté IA.]
+
+
+══════════════════════════════════════════════════════════════
+3. ANALYSE TECHNIQUE
+══════════════════════════════════════════════════════════════
+
+3.1 Partie de Franck : logique métier, données et création des niveaux
+
+3.1.1 Les points techniques critiques
+
+Le premier enjeu était d'organiser le projet pour que trois personnes puissent travailler en parallèle sans se gêner. La logique du jeu (dossiers Model et Core) ignore tout de l'affichage et de l'IA ; elle ne communique avec eux que par des données partagées et des événements.
+Le deuxième enjeu tenait à la boucle de tour. Un tour doit sans cesse attendre : la fin de l'animation des dés, l'arrivée du pion, la réponse du joueur dans un délai de dix secondes, la courte pause de l'IA. Une boucle ordinaire aurait bloqué le jeu à chacune de ces attentes.
+Le troisième point concernait le calcul d'un loyer, qui dépend en même temps de plusieurs facteurs : le monopole, le niveau d'amélioration, le nombre de gares possédées, le résultat des dés du visiteur et l'événement du semestre en cours.
+La faillite constituait le quatrième point sensible. Il faut gérer l'impossibilité de payer, imposer la vente forcée dans le bon ordre (étages d'abord, terrains ensuite, à moitié prix), puis remettre le plateau à zéro avant d'annoncer l'élimination.
+Enfin, il fallait garder des règles équilibrées et modifiables sans toucher au code, et veiller à ce que le hasard reste juste : cartes tirées sans remise, événements du semestre qui ne se répètent pas.
+
+3.1.2 Les outils mathématiques et algorithmiques retenus
+
+Les probabilités et l'espérance guident l'équilibrage. La somme de deux dés vaut 7 en moyenne, ce qui donne environ 35 € pour la machine à café ; la roulette du BDE offre un gain net moyen de 50 € pour une mise de 50 €. La progression des loyers (R, 2R, 5R, 12R, 22R) suit une croissance rapide qui récompense l'investissement.
+Côté algorithmique, les cartes et les événements du semestre reposent sur un tirage uniforme sans remise. La partie est modélisée comme un automate à états (phase du tour, attente d'une décision, fin de partie). Les coroutines Unity séquencent les attentes sans jamais figer le jeu. Le patron observateur, matérialisé par le bus d'événements CampusEvents, prévient l'affichage, l'audio et l'IA sans les relier directement à la logique. Enfin, le gagnant est désigné par un classement à plusieurs critères : fortune, nombre de biens, puis argent.
+Sources consultées : [À COMPLÉTER — FRANCK : le barème exige de lister les URLs consultées, par ex. documentation Unity ScriptableObject / Coroutines / C# events.]
+
+3.1.3 La recherche de plugins, bibliothèques et SDK
+
+Unity fournit déjà tout ce dont la logique a besoin : les ScriptableObjects pour les données, les coroutines pour le séquencement, le nouveau système d'entrée et le pipeline URP. Le marché propose aussi des moteurs de jeu de plateau et des frameworks de machines à états ou de messagerie, mais leur ampleur dépasse largement celle de ce projet.
+Sources consultées : [À COMPLÉTER — FRANCK : citer les URLs des frameworks/plugins comparés, par ex. Stateless, UniRx/R3 ou Unity Asset Store Board Game kits.]
+
+3.1.4 Le choix d'implémentation
+
+J'ai écrit mes propres outils : le modèle de données (GameState, Player, BoardSquare), le calcul des loyers (RentCalculator), la boucle de tour (TurnManager) et le bus d'événements (CampusEvents). Les règles de Campus Tycoon sont très spécifiques : la Colle, la roulette, les pouvoirs uniques et les événements du semestre auraient demandé plus d'adaptation à un moteur générique que d'écriture directe. Le code représente environ quinze cents lignes de logique ; il reste lisible par toute l'équipe et ne dépend d'aucune bibliothèque externe.
+
+3.1.5 La création des niveaux
+
+Les trois plateaux (seize, vingt et vingt-quatre cases) sont décrits par des objets LevelData. Chacun rassemble la liste des cases, l'argent de départ, le bonus de passage, l'amende de la Colle, le nombre de tours, le paquet de cartes, les événements du semestre et la difficulté de l'IA. Chaque case est un SquareData qui précise son type, son groupe de couleur, son prix, ses loyers et le coût de ses améliorations.
+Ces données sont générées par le menu « Campus Tycoon > Données » (script CampusDataGenerator) à partir du document de règles : relancer le menu met les objets à jour sans créer de doublon. Créer ou ajuster un niveau ne demande donc aucune ligne de code. Mohamed construit ensuite le plateau 3D à partir de ces données.
+
+3.1.6 Le décor procédural
+
+Le sol, les arbres, les immeubles, les lampadaires, les étoiles, le ciel, le brouillard et la lumière sont créés par un seul script, CampusEnvironment. Il est entièrement procédural : il assemble des primitives Unity colorées, sans modèle ni texture importés. Il adapte l'ambiance au niveau choisi, se recrée à chaque rechargement de scène, et n'ajoute aucun collider afin de ne gêner ni la caméra ni les clics sur les cases.
+
+3.2 Partie de Mohamed : vue 3D, interface, scènes et audio
+
+3.2.1 Les points techniques critiques
+
+1) Caméra orbitale fluide, anti-Gimbal-Lock et anti-collision (OrbitalCamera.cs) : le joueur doit pouvoir tourner librement autour d'un plateau de taille variable (16, 20 ou 24 cases), zoomer de façon homogène sous Windows/macOS/trackpad, sans blocage aux pôles (Gimbal Lock) et sans traverser d'éventuels obstacles extérieurs ni sauter brusquement en effleurant les grands bâtiments du plateau.
+2) Animation des pions le long de trajectoires courbes (PawnSplineMover.cs) : les déplacements case par case (en avant ou en arrière, ex. Panne de RER) ainsi que l'expulsion directe en Colle doivent être lisibles, fluides et synchronisés avec les coroutines du TurnManager, avec un multiplicateur de vitesse dynamique (mode normal, IA rapide, mode Turbo).
+3) Lancer de dés 3D strictement déterministe et interruptible (ProceduralDiceRoller.cs) : la logique métier tire les résultats d1 et d2 (ou un dé unique pour la Roulette). L'affichage 3D devait garantir que les faces supérieures après le lancer correspondent exactement au résultat logique à 100 %, dans une durée bornée à 2 secondes et ignorable immédiatement au clic, ce qu'une simulation physique rigide classique ne garantit pas nativement.
+4) Génération procédurale des plateaux et lisibilité spatiale (ProceduralBoardGenerator.cs, ProceduralTileView.cs, ProceduralBuildingGenerator.cs) : il fallait générer dynamiquement 16, 20 ou 24 cases et 4 niveaux architecturaux de bâtiments (Niv. 0 à 3) directement depuis LevelData sans dupliquer des dizaines de matériaux en mémoire. Un point critique apparu en test utilisateur a été la distinction immédiate sur toute la carte entre cases libres, biens du joueur humain et biens des IA (notamment au Niv. 1 et lorsque la couleur d'un personnage est proche de celle d'un groupe ou sous l'éclairage nocturne du niveau 3).
+5) Interface UGUI complète, panneau des loyers et découplage MVC strict (CampusHUDController.cs, CampusTileInspector.cs, CampusGameLauncher.cs) : toute l'interface (Menu Principal, HUD, chronomètre de décisions cliquables O/N, P/B/T et 1..9, inspecteur de case 3D, panneau consultable des loyers Vous/IA [L], guide des règles [H], pause et podium de fin de partie) devait être responsive (16:9 / 16:10), réactive en direct via CampusEvents et compatible avec le TurnManager sans modifier une seule ligne des dossiers Core ou Model, tout en sécurisant l'inclusion des assets (LevelData, CharacterData, Mat_Campus_URP) dans le build Standalone .exe.
+6) Ambiance sonore et effets sonores 100 % autonomes (CampusAudioManager.cs) : fournir une musique calme non répétitive et 13 retours sonores cohérents avec les événements du jeu, sans dépendre de fichiers audio tiers potentiellement lourds ou soumis à licences.
+
+3.2.2 Les outils mathématiques et algorithmiques retenus
+
+- Quaternions et coordonnées sphériques (OrbitalCamera, ProceduralDiceRoller, PawnSplineMover) : l'orientation de la caméra est construite par composition de deux rotations élémentaires Q = AngleAxis(yaw, Up) * AngleAxis(pitch, Right) avec pitch borné à [18°, 84°] pour écarter tout Gimbal Lock. Pour les dés, une table de 6 quaternions cibles amène exactement la face souhaitée vers +Y, composée avec un lacet aléatoire autour de Y, puis interpolée par Quaternion.Slerp depuis une rotation de vrille à décélération quadratique (1 - t)^2 * 1080°.
+- Amortissement exponentiel indépendant du framerate : au lieu d'un Lerp(a, b, k * dt) dépendant du nombre d'images par seconde, tous les lissages (caméra, volume musical, transitions de lumière, orientation des pions) utilisent le facteur exact f = 1 - exp(-lambda * dt), garantissant un comportement identique à 30, 60 ou 144 FPS.
+- Courbes de Bézier quadratiques et dérivée tangente (PawnSplineMover) : chaque saut suit la courbe B(t) = (1 - t)^2 * P0 + 2(1 - t)t * P1 + t^2 * P2 (avec P1 au sommet de l'arche), et l'orientation du pion suit la dérivée analytique B'(t) = 2(1 - t)(P1 - P0) + 2t(P2 - P1) via Quaternion.LookRotation et Slerp.
+- Courbes d'easing et rebonds trigonométriques : rebond des dés en double arche sinusoïdale sin(pi * u) (rebond principal + second rebond amorti à 25 %) et animation élastique des bâtiments par fonction cubique EaseOutBack (léger dépassement vertical à la construction).
+- Construction de maillages procéduraux et instanciation GPU : génération directe des tableaux vertices / uvs / triangles multi-sous-maillages (2 sous-maillages par case biseautée, 3 sous-maillages par bâtiment : socle groupe, murs, toiture/corniches propriétaire) avec recalcul des normales et des bornes. Le partage d'un matériau URP unique coloré via MaterialPropertyBlock évite la création d'instances de matériaux à l'exécution.
+- Géométrie projective, Raycast / SphereCast, Billboard et colorimétrie HSV : inspection des cases 3D par Physics.Raycast filtré par EventSystem.IsPointerOverGameObject() ; anti-collision caméra par Physics.SphereCastAll filtré par hiérarchie ; auto-ajustement mathématique de characterSize des libellés 3D à partir de la largeur/profondeur utile de chaque case (garantissant 0 débordement sur les 22 cases) ; badges propriétaires 3D alignés face caméra en LateUpdate (billboard) avec shader URP/Unlit insensible aux ombres nocturnes ; rehaussement des couleurs de joueurs en espace HSV (Color.RGBToHSV / HSVToRGB, saturation >= 0,72 et valeur >= 0,86) pour garantir un contraste net sur le plateau et de nuit.
+- Synthèse sonore numérique (DSP) en PCM temps réel (CampusAudioManager) : synthèse additive d'harmoniques pondérées dans des tableaux flottants injectés via AudioClip.Create et SetData ; boucle musicale lo-fi de 16 s à 22 050 Hz (accords Fmaj7 -> Em7 -> Dm7 -> Cmaj9 + mélodie feutrée) avec enveloppes attaque/déclin exponentiel, ligne à retard circulaire (modulo totalSamples pour bouclage sans clic), filtre passe-bas IIR à 1 pôle y[n] = y[n-1] + 0,35 * (x[n] - y[n-1]) et normalisation de crête.
+- Découplage événementiel et injection d'entrées : patron Observateur sur CampusEvents pour synchroniser HUD, audio et plateau 3D ; pont bouton UI -> Input System par InputSystem.QueueStateEvent afin de piloter TurnManager au clic sans modifier la logique de Franck ; pool statique de 16 lignes réutilisables dans un ScrollRect + RectMask2D pour le panneau Loyers [L] (zéro instanciation en jeu) et calcul des montants via RentCalculator.Rent.
+
+URLs consultées durant la recherche mathématique et algorithmique :
+- Courbes de Bézier (définition et dérivées) : https://en.wikipedia.org/wiki/B%C3%A9zier_curve
+- Amortissement exponentiel indépendant du framerate (Rory Driscoll) : http://www.rorydriscoll.com/2016/03/07/frame-rate-independent-damping-using-lerp
+- Fonctions d'easing et formule EaseOutBack : https://easings.net/
+- Unity Scripting API — Quaternion.Slerp : https://docs.unity3d.com/ScriptReference/Quaternion.Slerp.html
+- Unity Scripting API — Mesh procédural : https://docs.unity3d.com/ScriptReference/Mesh.html
+- Unity Scripting API — MaterialPropertyBlock : https://docs.unity3d.com/ScriptReference/MaterialPropertyBlock.html
+- Unity Scripting API — Physics.SphereCastAll : https://docs.unity3d.com/ScriptReference/Physics.SphereCastAll.html
+- Unity Scripting API — AudioClip.Create (synthèse PCM) : https://docs.unity3d.com/ScriptReference/AudioClip.Create.html
+- Unity Scripting API — Color.RGBToHSV : https://docs.unity3d.com/ScriptReference/Color.RGBToHSV.html
+
+3.2.3 La recherche de plugins, bibliothèques et SDK existants
+
+Avant de coder chaque brique de la Vue, une veille a été menée sur les solutions existantes (privilégiant les outils gratuits et compatibles Unity 6 / URP) :
+- Caméra : Unity Cinemachine (gratuit, officiel — gestion avancée de caméras orbitales, amortissement et collisions) : https://docs.unity3d.com/Manual/com.unity.cinemachine.html
+- Trajectoires courbes et animations :
+  · Unity Splines (gratuit, officiel — courbes de Bézier/Catmull-Rom éditables en scène) : https://docs.unity3d.com/Manual/com.unity.splines.html
+  · DOTween (Demigiant, version gratuite / Pro payante — référence du tweening d'animations et d'UI sous Unity) : https://dotween.demigiant.com/
+  · PrimeTween (gratuit, open-source — alternative moderne zéro-allocation à DOTween) : https://github.com/KyryloKuzyk/PrimeTween
+- Modélisation et assets 3D :
+  · Unity ProBuilder (gratuit, officiel — prototypage de géométries directement dans l'éditeur) : https://docs.unity3d.com/Manual/com.unity.probuilder.html
+  · Kenney Assets (gratuit, licence CC0 — bibliothèques de modèles 3D low-poly et d'éléments d'UI) : https://kenney.nl/
+- Interface utilisateur :
+  · Unity UI Toolkit (gratuit, natif Unity — UI déclarative UXML/USS moderne) : https://docs.unity3d.com/Manual/UIE-Transitioning-From-UGUI.html
+- Audio interactif et effets sonores :
+  · FMOD for Unity (gratuit pour projets indépendants/étudiants — middleware audio interactif) : https://www.fmod.com/
+  · Wwise / Audiokinetic (gratuit sous licence non commerciale — moteur audio professionnel) : https://www.audiokinetic.com/
+  · Bfxr (gratuit — générateur d'effets sonores synthétiques exportés en WAV) : https://www.bfxr.net/
+
+3.2.4 Le choix d'implémentation (code maison vs plugins)
+
+J'ai fait le choix d'une implémentation 100 % maison en C# pour l'ensemble de la couche Vue (12 scripts dans Assets/Scripts/View/, dont 11 scripts runtime et 1 outil d'installation éditeur, soit environ 7 300 lignes au total), en m'appuyant uniquement sur les briques natives de Unity 6 (URP, UGUI, Input System, Physics et AudioSource) sans importer aucun plugin tiers.
+
+Ce choix repose sur cinq arguments techniques concrets :
+1) Contrôle absolu et déterminisme : pour les dés (ProceduralDiceRoller), aucune librairie physique ou de tween générique n'offrait un lancer aussi simple, déterministe à 100 % sur la face cible, borné à 2 s et interruptible à la frame près. De même, la génération procédurale des 16/20/24 cases et des bâtiments (ProceduralBoardGenerator, ProceduralBuildingGenerator) reste directement pilotée par le LevelData de Franck : changer le nombre de cases ou un groupe dans les données met immédiatement à jour la géométrie 3D, les cadres et les badges sans refaire aucun prefab.
+2) Maîtrise mathématique et pédagogique : implémenter directement les Quaternions, les courbes de Bézier et leur dérivée, l'amortissement exponentiel, le maillage procédural multi-sous-maillages et la synthèse DSP (filtre passe-bas, écho circulaire) répond directement aux objectifs techniques du module E4FI.
+3) Légèreté et portabilité du rendu : l'absence de packs 3D externes, de middlewares audio (FMOD/Wwise) et de plugins Asset Store garde une archive source légère, rapide à recompiler et garantit un build Standalone Windows sans dépendance native externe ni risque d'assets manquants ou de licences ambiguës.
+4) Travail collaboratif Git sans conflits : construire l'interface UGUI intégralement en code (CampusHUDController) plutôt que dans de gros fichiers YAML de scène ou des feuilles UXML/USS multiples a éliminé les conflits de fusion sur Scene_Main.unity et permis une intégration fluide avec les branches de Franck et Malick.
+5) Adéquation à l'échelle du projet : Cinemachine, Splines, FMOD ou Wwise sont excellents sur des productions de grande envergure, mais sur un jeu de plateau ciblé, leur configuration et leur empreinte auraient été disproportionnées par rapport à des composants spécialisés, lisibles et immédiatement déboguables par toute l'équipe.
+
+3.3 Partie de Malick : intelligence artificielle
+
+[À COMPLÉTER — MALICK]
+Points techniques critiques :
+Outils mathématiques et algorithmiques retenus (Utility AI, probabilités des deux dés, estimation des loyers, etc.) et adresses consultées :
+Recherche de plugins, bibliothèques et SDK (et adresses consultées) :
+Choix d'implémentation, entre code maison et plugins, avec arguments :
+
+
+══════════════════════════════════════════════════════════════
+4. ORIGINE DES ASSETS
+══════════════════════════════════════════════════════════════
+
+- Partie de Franck (Données, logique et décor) : aucun asset externe. Les données sont des ScriptableObjects créés par l'équipe, et le décor environnant (CampusEnvironment) est composé de primitives Unity colorées par script.
+- Partie de Mohamed (Vue 3D, interface, scènes et audio) : aucun asset externe ni payant.
+  · Modèles 3D (plateau, cases biseautées, bâtiments Niv. 0 à 3, cour centrale, arbres, bancs, gares, machine à café, roulette, pions, accessoires de personnages, dés à points, cadres et badges propriétaires) : 100 % générés de manière procédurale en C# à l'aide des API Mesh et primitives natives de Unity 6000.3.10f1 (gratuit / moteur Unity).
+  · Matériaux et shaders : 2 matériaux URP créés par l'équipe (Mat_Campus_URP.mat et Mat_Building.mat) utilisant les shaders natifs Unity « Universal Render Pipeline/Lit » et « Universal Render Pipeline/Unlit » (gratuit / package officiel com.unity.render-pipelines.universal).
+  · Textures, portraits et polices UI : portraits vectoriels des 3 personnages générés procéduralement en mémoire dans des Texture2D ; police intégrée Unity LegacyRuntime.ttf (repli sur les polices système Segoe UI / Arial / Liberation Sans, gratuit).
+  · Sons et musique : 100 % générés par synthèse procédurale DSP en C# dans CampusAudioManager.cs (boucle musicale calme 16 s et 13 effets sonores en PCM). Zéro fichier audio externe (.wav/.mp3/.ogg).
+[À COMPLÉTER — MALICK : confirmer s'il n'y a aucun asset externe côté IA (icônes, sprites ou autres).]
+
+
+══════════════════════════════════════════════════════════════
+5. CAPTURES D'ÉCRAN (1920 × 1080)
+══════════════════════════════════════════════════════════════
+
+Nomenclature conforme : Screenshot_MatimbaFarahDjire_<N°Sequence>.png (vérifier l'extension .png ou .jpg selon les fichiers joints dans l'archive Build).
+
+Screenshot_MatimbaFarahDjire_1.png : l'écran de fin de partie, avec le podium (#1 Or, #2 Argent, #3 Bronze), les barres de fortune et les statistiques du semestre.
+Screenshot_MatimbaFarahDjire_2.png : le niveau 3 « Semestre en folie », de nuit sous son décor étoilé, avec les bâtiments, cadres et badges propriétaires 3D visibles.
+Screenshot_MatimbaFarahDjire_3.png : vue technique dans l'éditeur Unity (vue Scène avec Gizmos, Hiérarchie, fenêtre Projet et Inspecteur du générateur de plateau).
+Screenshot_MatimbaFarahDjire_4.png : l'annonce d'un événement du semestre (Journée portes ouvertes) au niveau 2.
+Screenshot_MatimbaFarahDjire_5.png : un double aux dés au niveau 2, accompagné de la réplique d'un rival IA.
+Screenshot_MatimbaFarahDjire_6.png : le menu principal par-dessus le plateau en 3D.
+Screenshot_MatimbaFarahDjire_7.png : un achat d'un rival IA et la consultation du panneau Loyers & Patrimoine ([L]) ou de sa réplique en bulle.

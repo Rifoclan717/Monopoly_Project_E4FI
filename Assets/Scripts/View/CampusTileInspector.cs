@@ -61,6 +61,38 @@ public class CampusTileInspector : MonoBehaviour
         OnTileSelected?.Invoke(null, null, null);
     }
 
+    /// <summary>
+    /// Sélectionne et surligne directement une case par son index (utilisé depuis la liste des Loyers).
+    /// </summary>
+    public void InspectTileByIndex(int tileIndex)
+    {
+        if (board == null) board = FindFirstObjectByType<ProceduralBoardGenerator>();
+        if (turnManager == null) turnManager = FindFirstObjectByType<TurnManager>();
+        if (board == null || tileIndex < 0 || tileIndex >= board.generatedTiles.Count) return;
+
+        ProceduralTileView tile = board.generatedTiles[tileIndex];
+        if (tile == null) return;
+
+        if (SelectedTile != null) SelectedTile.SetHighlighted(false);
+        SelectedTile = tile;
+        SelectedTile.SetHighlighted(true);
+
+        BoardSquare liveSquare = null;
+        SquareData data = null;
+        if (turnManager != null && turnManager.State != null && tileIndex < turnManager.State.Board.Count)
+        {
+            liveSquare = turnManager.State.Board[tileIndex];
+            data = liveSquare.Data;
+        }
+        else if (board.levelData != null && tileIndex < board.levelData.SquareCount)
+        {
+            data = board.levelData.Squares[tileIndex];
+        }
+
+        if (CampusAudioManager.Instance != null) CampusAudioManager.Instance.PlayUIClick();
+        OnTileSelected?.Invoke(tile, liveSquare, data);
+    }
+
     private void TrySelectTileAtScreenPosition(Vector2 screenPos)
     {
         Camera cam = Camera.main;

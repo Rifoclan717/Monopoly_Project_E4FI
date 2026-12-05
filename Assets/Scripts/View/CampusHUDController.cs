@@ -85,6 +85,8 @@ public class CampusHUDController : MonoBehaviour
     private bool isGameOver = false;
     private bool isPaused = false;
     private bool isRulesOpen = false;
+    private bool isRentsOpen = false;
+    private int rentsSelectedPlayer = 0;
     private bool isNewRecord = false;
     private int gameOverWinnerId = 0;
     private int gameOverFinalScore = 0;
@@ -97,6 +99,7 @@ public class CampusHUDController : MonoBehaviour
     private GameObject inGameHudRoot;
     private GameObject pauseModalRoot;
     private GameObject rulesModalRoot;
+    private GameObject rentsModalRoot;
     private GameObject gameOverModalRoot;
     private GameObject tileInspectorRoot;
 
@@ -191,6 +194,27 @@ public class CampusHUDController : MonoBehaviour
     // Pause
     private Text pauseMuteBtnText;
     private Text pauseMusicBtnText;
+
+    // Panneau Loyers & Patrimoine (Vous + IA 1 + IA 2)
+    private const int MaxRentRows = 16;
+    private Image rentsOuterBorder;
+    private Text rentsHeaderSubtitleText;
+    private readonly Image[] rentsTabBgs = new Image[3];
+    private readonly Image[] rentsTabStripes = new Image[3];
+    private readonly Image[] rentsTabPortraits = new Image[3];
+    private readonly Text[] rentsTabTexts = new Text[3];
+    private RectTransform rentsListContentRt;
+    private Text rentsEmptyStateText;
+    private readonly GameObject[] rentsRowObjs = new GameObject[MaxRentRows];
+    private readonly Image[] rentsRowBgs = new Image[MaxRentRows];
+    private readonly Image[] rentsRowGroupSwatches = new Image[MaxRentRows];
+    private readonly Text[] rentsRowNameTexts = new Text[MaxRentRows];
+    private readonly Text[] rentsRowStatusTexts = new Text[MaxRentRows];
+    private readonly Text[] rentsRowRentTexts = new Text[MaxRentRows];
+    private readonly Text[] rentsRowNextTexts = new Text[MaxRentRows];
+    private readonly int[] rentsRowTileIndices = new int[MaxRentRows];
+    private Text rentsSummaryLine1;
+    private Text rentsSummaryLine2;
 
     // Portraits procéduraux (fallback si CharacterData.Portrait == null)
     private readonly Dictionary<CharacterId, Sprite> proceduralPortraits = new Dictionary<CharacterId, Sprite>();
@@ -335,6 +359,8 @@ public class CampusHUDController : MonoBehaviour
         isGameOver = false;
         isPaused = false;
         isRulesOpen = false;
+        isRentsOpen = false;
+        rentsSelectedPlayer = 0;
         knownTileLevels.Clear();
         activeSemesterEventTitle = "";
         activeSemesterEventEffect = "";
@@ -431,10 +457,14 @@ public class CampusHUDController : MonoBehaviour
             TrySyncWithTurnManager();
         }
 
-        // Gestion de la touche [Échap] : ferme inspecteur/règles ou bascule le menu Pause
+        // Gestion de la touche [Échap] : ferme loyers/règles/inspecteur ou bascule le menu Pause
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !isGameOver)
         {
-            if (isRulesOpen)
+            if (isRentsOpen)
+            {
+                SetRentsModalOpen(false);
+            }
+            else if (isRulesOpen)
             {
                 SetRulesModalOpen(false);
             }
@@ -448,7 +478,7 @@ public class CampusHUDController : MonoBehaviour
             }
         }
 
-        // Raccourcis globaux hors Pause/GameOver : [V] Turbo, [M] Mute, [H] Aide
+        // Raccourcis globaux hors Pause/GameOver : [V] Turbo, [M] Mute, [H] Aide, [L] Loyers
         if (!isPaused && !isGameOver && Keyboard.current != null)
         {
             if (Keyboard.current.vKey.wasPressedThisFrame)
@@ -461,7 +491,13 @@ public class CampusHUDController : MonoBehaviour
             }
             if (Keyboard.current.hKey.wasPressedThisFrame)
             {
+                if (!isRulesOpen && isRentsOpen) SetRentsModalOpen(false);
                 SetRulesModalOpen(!isRulesOpen);
+            }
+            if (Keyboard.current.lKey.wasPressedThisFrame)
+            {
+                if (!isRentsOpen && isRulesOpen) SetRulesModalOpen(false);
+                SetRentsModalOpen(!isRentsOpen);
             }
         }
 
@@ -784,6 +820,8 @@ public class CampusHUDController : MonoBehaviour
     {
         isGameOver = true;
         isPaused = false;
+        isRentsOpen = false;
+        if (rentsModalRoot != null) rentsModalRoot.SetActive(false);
         Time.timeScale = 1f;
         gameOverWinnerId = Mathf.Clamp(winnerId, 0, 2);
         gameOverFinalScore = finalScore;
@@ -897,6 +935,22 @@ public class CampusHUDController : MonoBehaviour
         PlayClickSound();
         isRulesOpen = open;
         if (rulesModalRoot != null) rulesModalRoot.SetActive(isRulesOpen);
+    }
+
+    private void SetRentsModalOpen(bool open)
+    {
+        ClearUISelection();
+        PlayClickSound();
+        isRentsOpen = open;
+        if (rentsModalRoot != null) rentsModalRoot.SetActive(isRentsOpen);
+        if (isRentsOpen) RefreshRentsModal();
+    }
+
+    private void OpenRentsModalForPlayer(int playerIndex)
+    {
+        rentsSelectedPlayer = Mathf.Clamp(playerIndex, 0, 2);
+        if (isRulesOpen) SetRulesModalOpen(false);
+        SetRentsModalOpen(true);
     }
 
     // ==================== INSPECTEUR DE CASE (CARTE DE PROPRIÉTÉ) ====================
@@ -1022,6 +1076,7 @@ public class CampusHUDController : MonoBehaviour
         if (mainMenuRoot != null) mainMenuRoot.SetActive(showMenu);
         if (inGameHudRoot != null) inGameHudRoot.SetActive(!showMenu);
         if (pauseModalRoot != null) pauseModalRoot.SetActive(false);
+        if (rentsModalRoot != null) rentsModalRoot.SetActive(false);
         if (gameOverModalRoot != null) gameOverModalRoot.SetActive(false);
         if (tileInspectorRoot != null) tileInspectorRoot.SetActive(false);
     }
@@ -1199,6 +1254,8 @@ public class CampusHUDController : MonoBehaviour
         bool hasAI = aiBubbleTimer > 0f && !string.IsNullOrEmpty(aiSpeechBubbleText);
         if (aiBubbleBox != null) aiBubbleBox.SetActive(hasAI);
         if (hasAI && aiBubbleText != null) aiBubbleText.text = aiSpeechBubbleText;
+
+        if (isRentsOpen) RefreshRentsModal();
 
         // Fix P1-5 : Invitation Lancer les dés (masquée pendant le lancer de dés, affiche "Passer animation" si en vol)
         bool isRolling = diceRoller != null && diceRoller.IsRolling;
@@ -1593,6 +1650,7 @@ public class CampusHUDController : MonoBehaviour
         BuildPauseModal(canvasGo.transform);
         BuildGameOverModal(canvasGo.transform);
         BuildRulesModal(canvasGo.transform);
+        BuildRentsModal(canvasGo.transform);
     }
 
     private void BuildInGameHUD(Transform parent)
@@ -1600,14 +1658,14 @@ public class CampusHUDController : MonoBehaviour
         inGameHudRoot = CreateUIObject("InGameHUD", parent);
         StretchFull(inGameHudRoot.GetComponent<RectTransform>());
 
-        // 1. Panneau Haut-Gauche : En-tête + 3 Cartes Joueurs
+        // 1. Panneau Haut-Gauche : En-tête + 3 Cartes Joueurs (cliquables) + Bouton Loyers [L]
         GameObject leftPanel = CreatePanel("TopLeft_PlayersPanel", inGameHudRoot.transform, ColPanelDark);
         RectTransform leftRt = leftPanel.GetComponent<RectTransform>();
         leftRt.anchorMin = new Vector2(0f, 1f);
         leftRt.anchorMax = new Vector2(0f, 1f);
         leftRt.pivot = new Vector2(0f, 1f);
         leftRt.anchoredPosition = new Vector2(18f, -18f);
-        leftRt.sizeDelta = new Vector2(430f, 342f);
+        leftRt.sizeDelta = new Vector2(430f, 394f);
 
         hudHeaderText = CreateText("Header", leftPanel.transform, "CAMPUS TYCOON", 18, FontStyle.Bold, ColTextMain, TextAnchor.MiddleLeft);
         RectTransform hdrRt = hudHeaderText.GetComponent<RectTransform>();
@@ -1619,6 +1677,7 @@ public class CampusHUDController : MonoBehaviour
 
         for (int i = 0; i < 3; i++)
         {
+            int capturedPlayer = i;
             GameObject card = CreatePanel($"PlayerCard_{i}", leftPanel.transform, ColCardIdle);
             RectTransform cRt = card.GetComponent<RectTransform>();
             cRt.anchorMin = new Vector2(0f, 1f);
@@ -1627,6 +1686,15 @@ public class CampusHUDController : MonoBehaviour
             cRt.anchoredPosition = new Vector2(0f, -64f - i * 90f);
             cRt.sizeDelta = new Vector2(-20f, 82f);
             playerCardBg[i] = card.GetComponent<Image>();
+
+            Button cardBtn = card.AddComponent<Button>();
+            cardBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+            ColorBlock cb = cardBtn.colors;
+            cb.normalColor = Color.white;
+            cb.highlightedColor = new Color(1.14f, 1.14f, 1.18f, 1f);
+            cb.pressedColor = new Color(0.86f, 0.86f, 0.90f, 1f);
+            cardBtn.colors = cb;
+            cardBtn.onClick.AddListener(() => OpenRentsModalForPlayer(capturedPlayer));
 
             // Bande couleur joueur à gauche
             GameObject stripe = CreatePanel("ColorStripe", card.transform, ProceduralBoardGenerator.StudentPawnColors[i]);
@@ -1641,6 +1709,7 @@ public class CampusHUDController : MonoBehaviour
             // Badge Portrait
             GameObject pObj = CreateUIObject("Portrait", card.transform);
             Image pImg = pObj.AddComponent<Image>();
+            pImg.raycastTarget = false;
             RectTransform pRt = pObj.GetComponent<RectTransform>();
             pRt.anchorMin = new Vector2(0f, 0.5f);
             pRt.anchorMax = new Vector2(0f, 0.5f);
@@ -1650,7 +1719,10 @@ public class CampusHUDController : MonoBehaviour
             playerPortraitImg[i] = pImg;
 
             playerNameText[i] = CreateText("Name", card.transform, studentNames[i], 16, FontStyle.Bold, ColTextMain, TextAnchor.MiddleLeft);
-            SetAnchoredRect(playerNameText[i].rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(70f, -6f), new Vector2(-80f, 24f));
+            SetAnchoredRect(playerNameText[i].rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(70f, -6f), new Vector2(-148f, 24f));
+
+            Text cardRentHint = CreateText("RentHint", card.transform, "Loyers ›", 12, FontStyle.Bold, ColAccentAmber, TextAnchor.MiddleRight);
+            SetAnchoredRect(cardRentHint.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-10f, -6f), new Vector2(64f, 22f));
 
             playerFinanceText[i] = CreateText("Finance", card.transform, "1000 €", 14, FontStyle.Normal, new Color(0.75f, 0.96f, 0.82f), TextAnchor.MiddleLeft);
             SetAnchoredRect(playerFinanceText[i].rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(70f, -31f), new Vector2(-80f, 22f));
@@ -1658,6 +1730,10 @@ public class CampusHUDController : MonoBehaviour
             playerStatusText[i] = CreateText("Status", card.transform, "", 13, FontStyle.Italic, ColTextMuted, TextAnchor.MiddleLeft);
             SetAnchoredRect(playerStatusText[i].rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(70f, -54f), new Vector2(-80f, 22f));
         }
+
+        // Bouton dédié pour ouvrir le tableau des Loyers & Biens (Vous + IA)
+        Button btnOpenRents = CreateButton("BtnOpenRents", leftPanel.transform, "Loyers & Patrimoine (Vous / IA) [L]", new Color(0.14f, 0.34f, 0.62f, 0.96f), 14, () => SetRentsModalOpen(!isRentsOpen));
+        SetAnchoredRect(btnOpenRents.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(410f, 40f));
 
         // 2. Haut-Centre : Bannière Événement du Semestre + Pop-up Carte Événement
         semesterEventBox = CreatePanel("SemesterEventBanner", inGameHudRoot.transform, new Color(0.86f, 0.58f, 0.08f, 0.96f));
@@ -2172,7 +2248,7 @@ public class CampusHUDController : MonoBehaviour
         AddKeycapRow(cardCamCtrl.transform, "A Q D · ← →", "Tourner la caméra (AZERTY/QWERTY) · Molette : Zoom", ref rowY, 37f, 26f);
         AddKeycapRow(cardCamCtrl.transform, "R", "Recentrer doucement la caméra sur la vue initiale", ref rowY, 37f, 26f);
         AddKeycapRow(cardCamCtrl.transform, "V  ·  M", "Mode Turbo (×3.5) ON/OFF · Couper/activer le son", ref rowY, 37f, 26f);
-        AddKeycapRow(cardCamCtrl.transform, "I", "Cerveau de l'IA : décisions, scores et justifications", ref rowY, 37f, 26f);
+        AddKeycapRow(cardCamCtrl.transform, "L  ·  I", "Liste des loyers (Vous & IA) · Cerveau de l'IA", ref rowY, 37f, 26f);
         AddKeycapRow(cardCamCtrl.transform, "H  ·  ÉCHAP", "Ouvrir/fermer cette aide · Menu Pause & Musique", ref rowY, 37f, 26f);
 
         // Pied de page avec astuce + bouton Fermer
@@ -2180,7 +2256,7 @@ public class CampusHUDController : MonoBehaviour
         SetAnchoredRect(footerDiv.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 74f), new Vector2(1096f, 1.5f));
 
         Text footerTip = CreateText("FooterTip", box.transform,
-            "<color=#F7C948><b>Astuce :</b></color> cliquez sur n'importe quelle case du plateau 3D pour afficher sa carte de propriété et ses loyers en direct !",
+            "<color=#F7C948><b>Astuce :</b></color> cliquez sur une carte joueur ou appuyez sur <b>[L]</b> pour consulter tous les loyers (les vôtres et ceux des IA) en direct !",
             14, FontStyle.Normal, ColTextMuted, TextAnchor.MiddleLeft);
         SetAnchoredRect(footerTip.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(32f, 20f), new Vector2(-280f, 34f));
 
@@ -2188,6 +2264,390 @@ public class CampusHUDController : MonoBehaviour
         SetAnchoredRect(closeBtn.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-32f, 16f), new Vector2(200f, 44f));
 
         rulesModalRoot.SetActive(false);
+    }
+
+    // ==================== PANNEAU LOYERS & PATRIMOINE (VOUS + IA 1 + IA 2) ====================
+
+    private void BuildRentsModal(Transform parent)
+    {
+        rentsModalRoot = CreatePanel("RentsModal", parent, new Color(0.02f, 0.03f, 0.07f, 0.80f));
+        StretchFull(rentsModalRoot.GetComponent<RectTransform>());
+
+        GameObject outer = CreatePanel("RentsOuterFrame", rentsModalRoot.transform, ColAccentBlue);
+        SetAnchoredRect(outer.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1048f, 708f));
+        rentsOuterBorder = outer.GetComponent<Image>();
+
+        GameObject box = CreatePanel("RentsBox", outer.transform, new Color(0.07f, 0.10f, 0.16f, 0.98f));
+        SetAnchoredRect(box.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1040f, 700f));
+
+        // 1. En-tête
+        GameObject header = CreatePanel("RentsHeader", box.transform, new Color(0.11f, 0.16f, 0.26f, 1f));
+        SetAnchoredRect(header.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 72f));
+
+        GameObject topStripe = CreatePanel("HeaderGoldStripe", header.transform, ColGold);
+        SetAnchoredRect(topStripe.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 4f));
+
+        Text title = CreateText("Title", header.transform, "LOYERS & PATRIMOINE DU CAMPUS", 24, FontStyle.Bold, ColGold, TextAnchor.MiddleLeft);
+        SetAnchoredRect(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(28f, -10f), new Vector2(-110f, 32f));
+
+        rentsHeaderSubtitleText = CreateText("Subtitle", header.transform, "Comparez vos loyers avec ceux des IA · Cliquez sur un bien pour le localiser sur le plateau", 14, FontStyle.Italic, ColTextMuted, TextAnchor.MiddleLeft);
+        SetAnchoredRect(rentsHeaderSubtitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(28f, -42f), new Vector2(-110f, 22f));
+
+        Button topClose = CreateButton("BtnTopCloseRents", header.transform, "X", new Color(0.20f, 0.24f, 0.34f, 0.92f), 16, () => SetRentsModalOpen(false));
+        SetAnchoredRect(topClose.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-20f, 0f), new Vector2(38f, 38f));
+
+        // 2. Trois onglets joueurs (VOUS / IA 1 / IA 2)
+        for (int i = 0; i < 3; i++)
+        {
+            int captured = i;
+            GameObject tab = CreatePanel($"RentsTab_{i}", box.transform, ColCardIdle);
+            SetAnchoredRect(tab.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f + i * 333f, -84f), new Vector2(318f, 60f));
+            rentsTabBgs[i] = tab.GetComponent<Image>();
+
+            Button tabBtn = tab.AddComponent<Button>();
+            tabBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+            ColorBlock cb = tabBtn.colors;
+            cb.normalColor = Color.white;
+            cb.highlightedColor = new Color(1.12f, 1.12f, 1.16f, 1f);
+            cb.pressedColor = new Color(0.85f, 0.85f, 0.90f, 1f);
+            tabBtn.colors = cb;
+            tabBtn.onClick.AddListener(() =>
+            {
+                ClearUISelection();
+                PlayClickSound();
+                rentsSelectedPlayer = captured;
+                RefreshRentsModal();
+            });
+
+            GameObject tabStripe = CreatePanel("TabStripe", tab.transform, ProceduralBoardGenerator.StudentPawnColors[i]);
+            SetAnchoredRect(tabStripe.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 5f));
+            rentsTabStripes[i] = tabStripe.GetComponent<Image>();
+
+            GameObject pObj = CreateUIObject("TabPortrait", tab.transform);
+            Image pImg = pObj.AddComponent<Image>();
+            pImg.raycastTarget = false;
+            SetAnchoredRect(pObj.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12f, -2f), new Vector2(36f, 36f));
+            rentsTabPortraits[i] = pImg;
+
+            rentsTabTexts[i] = CreateText("TabLabel", tab.transform, studentNames[i], 13, FontStyle.Bold, ColTextMain, TextAnchor.MiddleLeft);
+            SetAnchoredRect(rentsTabTexts[i].rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(58f, -2f), new Vector2(-68f, -8f));
+        }
+
+        // 3. En-tête de colonnes
+        GameObject colHdr = CreatePanel("ColumnsHeader", box.transform, new Color(0.11f, 0.16f, 0.25f, 1f));
+        SetAnchoredRect(colHdr.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -156f), new Vector2(984f, 30f));
+
+        Text c1 = CreateText("Col1", colHdr.transform, "BIEN & GROUPE", 12, FontStyle.Bold, ColAccentAmber, TextAnchor.MiddleLeft);
+        SetAnchoredRect(c1.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(18f, 0f), new Vector2(342f, 0f));
+        Text c2 = CreateText("Col2", colHdr.transform, "NIVEAU / STATUT", 12, FontStyle.Bold, ColAccentAmber, TextAnchor.MiddleLeft);
+        SetAnchoredRect(c2.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(368f, 0f), new Vector2(164f, 0f));
+        Text c3 = CreateText("Col3", colHdr.transform, "LOYER ACTUEL", 12, FontStyle.Bold, ColAccentAmber, TextAnchor.MiddleCenter);
+        SetAnchoredRect(c3.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(540f, 0f), new Vector2(160f, 0f));
+        Text c4 = CreateText("Col4", colHdr.transform, "PROCHAIN PALIER / DÉTAIL", 12, FontStyle.Bold, ColAccentAmber, TextAnchor.MiddleLeft);
+        SetAnchoredRect(c4.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(708f, 0f), new Vector2(264f, 0f));
+
+        // 4. Liste scrollable (ScrollRect + RectMask2D + pool de 16 lignes cliquables)
+        GameObject viewport = CreatePanel("RentsScrollViewport", box.transform, new Color(0.05f, 0.07f, 0.12f, 0.85f));
+        SetAnchoredRect(viewport.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -190f), new Vector2(984f, 394f));
+        viewport.AddComponent<RectMask2D>();
+
+        GameObject content = CreateUIObject("Content", viewport.transform);
+        rentsListContentRt = content.GetComponent<RectTransform>();
+        SetAnchoredRect(rentsListContentRt, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 394f));
+
+        ScrollRect sr = viewport.AddComponent<ScrollRect>();
+        sr.viewport = viewport.GetComponent<RectTransform>();
+        sr.content = rentsListContentRt;
+        sr.horizontal = false;
+        sr.vertical = true;
+        sr.movementType = ScrollRect.MovementType.Clamped;
+        sr.scrollSensitivity = 36f;
+
+        rentsEmptyStateText = CreateText("EmptyState", viewport.transform, "Ce joueur ne possède encore aucun bien sur le campus.", 16, FontStyle.Italic, ColTextMuted, TextAnchor.MiddleCenter);
+        StretchFull(rentsEmptyStateText.rectTransform, 24f, 24f);
+
+        for (int r = 0; r < MaxRentRows; r++)
+        {
+            int capturedRow = r;
+            GameObject row = CreatePanel($"RentRow_{r}", content.transform, ColCardIdle);
+            SetAnchoredRect(row.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -4f - r * 46f), new Vector2(-8f, 42f));
+            rentsRowObjs[r] = row;
+            rentsRowBgs[r] = row.GetComponent<Image>();
+
+            Button rowBtn = row.AddComponent<Button>();
+            rowBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+            ColorBlock rcb = rowBtn.colors;
+            rcb.normalColor = Color.white;
+            rcb.highlightedColor = new Color(1.16f, 1.18f, 1.24f, 1f);
+            rcb.pressedColor = new Color(0.86f, 0.88f, 0.92f, 1f);
+            rowBtn.colors = rcb;
+            rowBtn.onClick.AddListener(() =>
+            {
+                int tileIdx = rentsRowTileIndices[capturedRow];
+                if (tileIdx >= 0)
+                {
+                    SetRentsModalOpen(false);
+                    if (tileInspector != null) tileInspector.InspectTileByIndex(tileIdx);
+                }
+            });
+
+            GameObject swatch = CreatePanel("GroupSwatch", row.transform, ColAccentBlue);
+            SetAnchoredRect(swatch.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(10f, 0f));
+            rentsRowGroupSwatches[r] = swatch.GetComponent<Image>();
+
+            rentsRowNameTexts[r] = CreateText("Name", row.transform, "", 14, FontStyle.Bold, ColTextMain, TextAnchor.MiddleLeft);
+            SetAnchoredRect(rentsRowNameTexts[r].rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(18f, 0f), new Vector2(342f, 0f));
+
+            rentsRowStatusTexts[r] = CreateText("Status", row.transform, "", 13, FontStyle.Normal, ColTextMain, TextAnchor.MiddleLeft);
+            SetAnchoredRect(rentsRowStatusTexts[r].rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(368f, 0f), new Vector2(164f, 0f));
+
+            rentsRowRentTexts[r] = CreateText("Rent", row.transform, "", 16, FontStyle.Bold, new Color(0.30f, 0.88f, 0.56f), TextAnchor.MiddleCenter);
+            SetAnchoredRect(rentsRowRentTexts[r].rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(540f, 0f), new Vector2(160f, 0f));
+
+            rentsRowNextTexts[r] = CreateText("Next", row.transform, "", 13, FontStyle.Normal, ColTextMuted, TextAnchor.MiddleLeft);
+            SetAnchoredRect(rentsRowNextTexts[r].rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(708f, 0f), new Vector2(260f, 0f));
+
+            rentsRowTileIndices[r] = -1;
+            row.SetActive(false);
+        }
+
+        // 5. Pied de page : synthèse patrimoine + puissance locative + Fermer [L]
+        GameObject footDiv = CreatePanel("RentsFooterDiv", box.transform, new Color(1f, 1f, 1f, 0.14f));
+        SetAnchoredRect(footDiv.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 102f), new Vector2(984f, 1.5f));
+
+        rentsSummaryLine1 = CreateText("Summary1", box.transform, "", 15, FontStyle.Bold, ColTextMain, TextAnchor.MiddleLeft);
+        SetAnchoredRect(rentsSummaryLine1.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(28f, 56f), new Vector2(780f, 28f));
+
+        rentsSummaryLine2 = CreateText("Summary2", box.transform, "", 14, FontStyle.Normal, ColTextMuted, TextAnchor.MiddleLeft);
+        SetAnchoredRect(rentsSummaryLine2.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(28f, 22f), new Vector2(780f, 28f));
+
+        Button btnCloseRents = CreateButton("BtnCloseRents", box.transform, "Fermer [L]", ColAccentGreen, 16, () => SetRentsModalOpen(false));
+        SetAnchoredRect(btnCloseRents.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-28f, 28f), new Vector2(180f, 46f));
+
+        rentsModalRoot.SetActive(false);
+    }
+
+    private void RefreshRentsModal()
+    {
+        if (rentsModalRoot == null) return;
+        GameState state = turnManager != null ? turnManager.State : null;
+        if (state == null || state.Players.Count == 0)
+        {
+            if (rentsEmptyStateText != null)
+            {
+                rentsEmptyStateText.gameObject.SetActive(true);
+                rentsEmptyStateText.text = "Aucune partie active — lancez un niveau pour consulter les loyers.";
+            }
+            for (int r = 0; r < MaxRentRows; r++) if (rentsRowObjs[r] != null) rentsRowObjs[r].SetActive(false);
+            return;
+        }
+
+        bool openDay = state.ActiveEvent == GlobalEventType.OpenDay;
+        bool strike = state.ActiveEvent == GlobalEventType.TransportStrike;
+        bool saleActive = state.ActiveEvent == GlobalEventType.BackToSchoolSale;
+
+        if (rentsHeaderSubtitleText != null)
+        {
+            if (openDay)
+                rentsHeaderSubtitleText.text = "<color=#F7C948><b>PORTES OUVERTES ACTIVES :</b></color> tous les loyers de terrains sont doublés (×2) ! · Cliquez sur un bien pour le localiser";
+            else if (strike)
+                rentsHeaderSubtitleText.text = "<color=#5BB2FF><b>GRÈVE DU RER ACTIVE :</b></color> les loyers des gares sont temporairement à 0 € · Cliquez sur un bien pour le localiser";
+            else if (saleActive)
+                rentsHeaderSubtitleText.text = "<color=#4CE090><b>SOLDES DE LA RENTRÉE :</b></color> améliorations à -50 % ! · Cliquez sur un bien pour le localiser sur le plateau";
+            else
+                rentsHeaderSubtitleText.text = "Comparez vos loyers avec ceux des IA · Cliquez sur une ligne pour localiser la case sur le plateau";
+        }
+
+        // 1. Mise à jour des 3 onglets joueurs
+        for (int i = 0; i < 3; i++)
+        {
+            if (i >= state.Players.Count) continue;
+            Player p = state.Players[i];
+            Color pCol = board != null ? board.GetPlayerColor(i) : ProceduralBoardGenerator.StudentPawnColors[i];
+            bool selected = (i == rentsSelectedPlayer);
+
+            if (rentsTabStripes[i] != null) rentsTabStripes[i].color = pCol;
+            if (rentsTabBgs[i] != null)
+            {
+                rentsTabBgs[i].color = p.IsBankrupt
+                    ? new Color(0.20f, 0.10f, 0.12f, 0.90f)
+                    : (selected ? new Color(0.18f, 0.28f, 0.44f, 0.98f) : ColCardIdle);
+            }
+            if (rentsTabPortraits[i] != null)
+            {
+                Sprite sp = p.Character.Portrait != null
+                    ? p.Character.Portrait
+                    : (proceduralPortraits.TryGetValue(p.Character.Id, out Sprite proc) ? proc : null);
+                rentsTabPortraits[i].sprite = sp;
+                rentsTabPortraits[i].color = p.Character.Portrait != null ? Color.white : pCol;
+            }
+
+            List<BoardSquare> pOwned = state.OwnedBy(i).ToList();
+            int pMaxRent = 0;
+            for (int k = 0; k < pOwned.Count; k++)
+            {
+                int rVal = RentCalculator.Rent(state, pOwned[k], 7);
+                if (rVal > pMaxRent) pMaxRent = rVal;
+            }
+
+            string role = p.IsHuman ? "VOUS" : $"IA {i}";
+            string subLine = p.IsBankrupt
+                ? "<color=#F56565>ÉLIMINÉ (Faillite)</color>"
+                : (pOwned.Count == 0
+                    ? "<color=#A0AEC0>0 bien · Aucun loyer</color>"
+                    : $"<color=#4CE090>{pOwned.Count} bien{(pOwned.Count > 1 ? "s" : "")}</color> · Max <color=#F7C948>{pMaxRent} €</color>");
+
+            if (rentsTabTexts[i] != null)
+            {
+                rentsTabTexts[i].text = $"{role} · {p.Character.DisplayName}\n{subLine}";
+            }
+        }
+
+        int sel = Mathf.Clamp(rentsSelectedPlayer, 0, state.Players.Count - 1);
+        Player selPlayer = state.Players[sel];
+        Color selCol = board != null ? board.GetPlayerColor(sel) : ColAccentBlue;
+        if (rentsOuterBorder != null) rentsOuterBorder.color = sel == 0 ? ColGold : selCol;
+
+        // 2. Liste des biens du joueur sélectionné (triée par loyer actuel décroissant)
+        List<BoardSquare> owned = state.OwnedBy(sel)
+            .OrderByDescending(sq => RentCalculator.Rent(state, sq, 7))
+            .ThenBy(sq => sq.Index)
+            .ToList();
+
+        int displayed = Mathf.Min(owned.Count, MaxRentRows);
+        if (rentsEmptyStateText != null)
+        {
+            rentsEmptyStateText.gameObject.SetActive(displayed == 0);
+            if (displayed == 0)
+            {
+                string who = selPlayer.IsHuman ? "Vous ne possédez" : $"IA {sel} ({selPlayer.Character.DisplayName}) ne possède";
+                rentsEmptyStateText.text = selPlayer.IsBankrupt
+                    ? $"{(selPlayer.IsHuman ? "Vous êtes" : $"IA {sel} est")} éliminé par faillite (tous ses biens sont retournés à la banque)."
+                    : $"{who} encore aucun bien sur le campus.";
+            }
+        }
+
+        int propVal = 0;
+        int upgVal = 0;
+        int maxRent = 0;
+        int sumRent = 0;
+        HashSet<ColorGroup> monopolies = new HashSet<ColorGroup>();
+        int stationsOwned = state.CountOwned(sel, SquareType.Station);
+
+        for (int r = 0; r < MaxRentRows; r++)
+        {
+            if (r >= displayed)
+            {
+                rentsRowObjs[r].SetActive(false);
+                rentsRowTileIndices[r] = -1;
+                continue;
+            }
+
+            BoardSquare sq = owned[r];
+            SquareData data = sq.Data;
+            rentsRowObjs[r].SetActive(true);
+            rentsRowTileIndices[r] = sq.Index;
+            rentsRowBgs[r].color = (r % 2 == 0) ? new Color(0.11f, 0.15f, 0.22f, 0.96f) : new Color(0.09f, 0.12f, 0.18f, 0.96f);
+
+            int curRent = RentCalculator.Rent(state, sq, 7);
+            propVal += data.Price;
+            upgVal += sq.UpgradeLevel * data.UpgradeCost;
+            if (curRent > maxRent) maxRent = curRent;
+            sumRent += curRent;
+
+            Color swatchCol = data.Type == SquareType.Property
+                ? ProceduralBuildingGenerator.GetColorForCampusGroup(ProceduralBoardGenerator.ToCampusGroup(data.Group))
+                : (data.Type == SquareType.Station ? new Color(0.22f, 0.34f, 0.52f) : new Color(0.54f, 0.34f, 0.18f));
+            rentsRowGroupSwatches[r].color = swatchCol;
+
+            if (data.Type == SquareType.Property)
+            {
+                bool hasMono = state.HasMonopoly(sel, data.Group);
+                if (hasMono) monopolies.Add(data.Group);
+
+                string monoBadge = hasMono ? "  <color=#F7C948><b>[MONOPOLE]</b></color>" : "";
+                rentsRowNameTexts[r].text = $"[{sq.Index}] {data.DisplayName}{monoBadge}";
+
+                string statusLabel = sq.UpgradeLevel == 0
+                    ? (hasMono ? "<color=#5BB2FF><b>Monopole (2R)</b></color>" : "Terrain nu (R)")
+                    : $"<color=#F7C948><b>Niveau {sq.UpgradeLevel} / 3</b></color>";
+                rentsRowStatusTexts[r].text = statusLabel;
+
+                string rentStr = openDay ? $"{curRent} € <size=12>(×2)</size>" : $"{curRent} €";
+                rentsRowRentTexts[r].text = rentStr;
+                rentsRowRentTexts[r].color = (sq.UpgradeLevel > 0 || openDay) ? ColGold : new Color(0.30f, 0.88f, 0.56f);
+
+                int mult = openDay ? 2 : 1;
+                if (sq.UpgradeLevel >= 3)
+                {
+                    rentsRowNextTexts[r].text = "<color=#F7C948><b>Niveau MAX atteint</b></color>";
+                }
+                else if (hasMono && data.Rents.Count >= 5)
+                {
+                    int nextLvl = sq.UpgradeLevel + 1;
+                    int nextRent = data.Rents[Mathf.Min(1 + nextLvl, data.Rents.Count - 1)] * mult;
+                    int upgCost = saleActive ? data.UpgradeCost / 2 : data.UpgradeCost;
+                    string saleTag = saleActive ? " -50%" : "";
+                    rentsRowNextTexts[r].text = $"Niv. {nextLvl} → <color=#4CE090><b>{nextRent} €</b></color> (coût {upgCost} €{saleTag})";
+                }
+                else if (data.Rents.Count >= 2)
+                {
+                    int monoRent = data.Rents[1] * mult;
+                    rentsRowNextTexts[r].text = $"1/2 du groupe (Monopole → {monoRent} €)";
+                }
+                else
+                {
+                    rentsRowNextTexts[r].text = $"Achat : {data.Price} €";
+                }
+            }
+            else if (data.Type == SquareType.Station)
+            {
+                rentsRowNameTexts[r].text = $"[{sq.Index}] {data.DisplayName}";
+                rentsRowStatusTexts[r].text = $"<color=#5BB2FF>Gare ({stationsOwned} / 2)</color>";
+                rentsRowRentTexts[r].text = strike ? "0 € <size=11>(Grève)</size>" : $"{curRent} €";
+                rentsRowRentTexts[r].color = strike ? ColAccentRed : new Color(0.30f, 0.88f, 0.56f);
+                int twoRent = data.Rents.Count >= 2 ? data.Rents[1] : 60;
+                rentsRowNextTexts[r].text = stationsOwned >= 2
+                    ? "<color=#4CE090>Les 2 gares possédées (Max)</color>"
+                    : $"Avec 2 gares → {twoRent} €";
+            }
+            else // Utility (Machine à café)
+            {
+                int factor = data.Rents.Count > 0 ? data.Rents[0] : 5;
+                rentsRowNameTexts[r].text = $"[{sq.Index}] {data.DisplayName}";
+                rentsRowStatusTexts[r].text = "Compagnie";
+                rentsRowRentTexts[r].text = $"{factor} × dés <size=12>(~{curRent} €)</size>";
+                rentsRowRentTexts[r].color = new Color(0.30f, 0.88f, 0.56f);
+                rentsRowNextTexts[r].text = $"Min {factor * 2} € · Moy. {factor * 7} € · Max {factor * 12} €";
+            }
+        }
+
+        if (rentsListContentRt != null)
+        {
+            rentsListContentRt.sizeDelta = new Vector2(0f, Mathf.Max(394f, displayed * 46f + 8f));
+        }
+
+        // 3. Pied de page récapitulatif
+        int totalWorth = Mathf.Max(0, selPlayer.Money) + propVal + upgVal;
+        int avgRent = owned.Count > 0 ? Mathf.RoundToInt((float)sumRent / owned.Count) : 0;
+
+        if (rentsSummaryLine1 != null)
+        {
+            rentsSummaryLine1.text =
+                $"Cash : <color=#4CE090>{selPlayer.Money} €</color>   ·   " +
+                $"Terrains : <color=#5BB2FF>{propVal} €</color>   ·   " +
+                $"Étages : <color=#F7C948>{upgVal} €</color>   ·   " +
+                $"Fortune totale : <color=#F7C948>{totalWorth} €</color>";
+        }
+        if (rentsSummaryLine2 != null)
+        {
+            rentsSummaryLine2.text =
+                $"Biens : <b>{owned.Count}</b>   ·   " +
+                $"Monopoles : <b>{monopolies.Count}</b>   ·   " +
+                $"Loyer max : <color=#F7C948><b>{maxRent} €</b></color>   ·   " +
+                $"Loyer moyen / bien : <b>{avgRent} €</b>   ·   " +
+                $"Somme des loyers : <b>{sumRent} €</b>";
+        }
     }
 
     private GameObject CreateInfoCard(Transform parent, string name, string headerTitle, Color accentColor, float x, float y, float w, float h)

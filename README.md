@@ -41,9 +41,10 @@ dotnet run -c Release 200
 | :--- | :--- | :--- |
 | Lancer les dés | `Espace` | Bouton **Lancer les dés** |
 | Passer l'animation des dés | — | `Clic gauche` sur le plateau |
-| Décisions (achat, étage, pouvoir, Roulette, billet) | `O` (Oui) / `N` (Non) | Boutons **Oui / Non** |
+| Décisions (achat, étage, pouvoir, Roulette, billet) | `O` (Oui) / `N` (Non) · `1`..`9` (choix bien) | Boutons dédiés |
 | Sortir de Colle | `P` (Payer) · `B` (Billet) · `T` (Attendre) | Boutons dédiés |
 | Inspecter une case (loyers, propriétaire) | — | `Clic gauche` sur n'importe quelle case 3D |
+| Consulter la liste des loyers & patrimoine (Vous et IA) | `L` | Clic sur une carte joueur ou bouton **Loyers** |
 | Tourner / zoomer / recentrer la caméra | `A` / `Q` / `D` ou `←` / `→` · `R` (recentrer) | `Clic droit + glisser` · `Molette` |
 | Mode Turbo / Son / Aide / Pause | `V` · `M` · `H` · `Échap` | Barre d'outils en haut à droite |
 | Cerveau de l'IA : réglages et dernières décisions des IA, avec score et justification | `I` | — |
