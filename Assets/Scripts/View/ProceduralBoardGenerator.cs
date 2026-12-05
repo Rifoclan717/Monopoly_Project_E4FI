@@ -235,10 +235,11 @@ public class ProceduralBoardGenerator : MonoBehaviour
             if (characters[i] == null) continue;
             activeCharacterIds[i] = characters[i].Id;
             Color col = characters[i].TokenColor;
-            activePlayerColors[i] = (col.a > 0.1f && (col.r + col.g + col.b) > 0.1f) ? col : StudentPawnColors[i];
+            Color resolved = (col.a > 0.1f && (col.r + col.g + col.b) > 0.1f) ? col : StudentPawnColors[i];
+            activePlayerColors[i] = EnhancePlayerColorForReadability(resolved);
         }
 
-        // Propage la palette sur tous les bâtiments existants
+        // Propage la palette sur tous les bâtiments et marqueurs de propriété existants
         for (int i = 0; i < generatedTiles.Count; i++)
         {
             ProceduralTileView tile = generatedTiles[i];
@@ -249,11 +250,26 @@ public class ProceduralBoardGenerator : MonoBehaviour
             }
             if (i < tileOwners.Count && tileOwners[i] >= 0)
             {
-                tile.SetSpecialOwnerVisual(tileOwners[i], GetPlayerColor(tileOwners[i]));
+                int lvl = i < tileBuildingLevels.Count ? tileBuildingLevels[i] : 0;
+                tile.SetOwnerVisual(tileOwners[i], GetPlayerColor(tileOwners[i]), lvl);
             }
         }
 
         EnsureThreeStudentPawns();
+    }
+
+    /// <summary>
+    /// Préserve la teinte du personnage tout en garantissant une luminosité/saturation nette sur le plateau 3D
+    /// (évite qu'un vert ou rouge trop sombre se confonde avec la pelouse, les ombres ou les groupes de cases).
+    /// </summary>
+    private static Color EnhancePlayerColorForReadability(Color raw)
+    {
+        Color.RGBToHSV(raw, out float h, out float s, out float v);
+        s = Mathf.Clamp(Mathf.Max(s, 0.72f), 0f, 1f);
+        v = Mathf.Clamp(Mathf.Max(v, 0.86f), 0f, 1f);
+        Color vivid = Color.HSVToRGB(h, s, v);
+        vivid.a = 1f;
+        return vivid;
     }
 
 #if UNITY_EDITOR
@@ -1236,11 +1252,12 @@ public class ProceduralBoardGenerator : MonoBehaviour
             bool shouldPop = (ownerId >= 0 && prevOwner < 0) || (buildingLevel > prevLevel);
             tile.buildingInstance.ApplyPlayerPalette(activePlayerColors);
             tile.buildingInstance.SetCampusBuildingState(buildingLevel, ownerId, tile.propertyGroup, shouldPop);
+            tile.SetOwnerVisual(ownerId, GetPlayerColor(ownerId), buildingLevel);
         }
         else if (tile.category == ProceduralTileView.TileCategory.Station ||
                  tile.category == ProceduralTileView.TileCategory.Company)
         {
-            tile.SetSpecialOwnerVisual(ownerId, GetPlayerColor(ownerId));
+            tile.SetOwnerVisual(ownerId, GetPlayerColor(ownerId), 0);
         }
     }
 

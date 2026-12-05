@@ -42,6 +42,18 @@ public class ProceduralTileView : MonoBehaviour
     private GameObject highlightFrame;
     private bool isHighlighted;
 
+    // Indicateurs unifiés d'appartenance (toutes cases achetables : Terrains Niv. 0..3, Gares, Compagnie)
+    private GameObject ownerFrameRoot;
+    private MeshRenderer[] ownerFrameInnerRenderers = new MeshRenderer[0];
+    private MeshRenderer[] ownerFrameOuterRenderers = new MeshRenderer[0];
+    private GameObject ownerBadgeRoot;
+    private Transform ownerBadgeStem;
+    private Transform ownerBadgeBillboard;
+    private MeshRenderer ownerBadgeBorderRenderer;
+    private MeshRenderer ownerBadgeSwatchRenderer;
+    private TextMesh ownerBadgeTextMesh;
+    private static Material sharedUnlitBadgeMat;
+
     private readonly List<Vector3> vertices = new List<Vector3>();
     private readonly List<Vector2> uvs = new List<Vector2>();
     private readonly List<int> trisBaseSlab = new List<int>();   // Submesh 0 : Dalle trottoir
@@ -80,9 +92,206 @@ public class ProceduralTileView : MonoBehaviour
         SetupAnchorsAndLabel(width, depth, height);
         SetupHighlightIndicator(width, depth, height, sharedMat);
 
+        if (category == TileCategory.Property || category == TileCategory.Station || category == TileCategory.Company)
+        {
+            SetupOwnerVisualIndicators(width, depth, height, sharedMat);
+        }
+
         BoxCollider col = GetComponent<BoxCollider>();
         col.size = new Vector3(width, height + 0.1f, depth);
         col.center = new Vector3(0f, (height + 0.1f) * 0.5f, 0f);
+    }
+
+    private void LateUpdate()
+    {
+        if (!Application.isPlaying || ownerBadgeBillboard == null || ownerBadgeRoot == null || !ownerBadgeRoot.activeSelf) return;
+        Camera cam = Camera.main;
+        if (cam != null)
+        {
+            ownerBadgeBillboard.rotation = cam.transform.rotation;
+        }
+    }
+
+    private static Material GetOrCreateUnlitBadgeMaterial(Material fallback)
+    {
+        if (sharedUnlitBadgeMat != null) return sharedUnlitBadgeMat;
+        Shader sh = Shader.Find("Universal Render Pipeline/Unlit");
+        if (sh == null) sh = Shader.Find("Unlit/Color");
+        if (sh != null)
+        {
+            sharedUnlitBadgeMat = new Material(sh) { name = "Auto_OwnerBadge_Unlit_Mat", enableInstancing = true };
+            return sharedUnlitBadgeMat;
+        }
+        return fallback;
+    }
+
+    /// <summary>
+    /// Crée le cadre périmétrique bi-contraste autour de la case + le badge 3D flottant (VOUS / IA 1 / IA 2)
+    /// pour rendre l'appartenance immédiatement lisible sur toute la carte (de jour comme de nuit).
+    /// </summary>
+    private void SetupOwnerVisualIndicators(float width, float depth, float height, Material sharedMat)
+    {
+        Material badgeMat = GetOrCreateUnlitBadgeMaterial(sharedMat);
+
+        // 1. Cadre périmétrique bi-contraste autour de toute la case (liseré blanc/or + bordure épaisse couleur joueur)
+        Transform oldFrame = transform.Find("TileOwnerFrame");
+        if (oldFrame != null)
+        {
+            if (Application.isPlaying) Destroy(oldFrame.gameObject);
+            else DestroyImmediate(oldFrame.gameObject);
+        }
+
+        GameObject frameRoot = new GameObject("TileOwnerFrame");
+        frameRoot.transform.SetParent(transform, false);
+
+        float outerY = height + 0.018f;
+        float innerY = height + 0.032f;
+        float outerT = 0.13f;
+        float innerT = 0.085f;
+        float fw = width * 0.96f;
+        float fd = depth * 0.96f;
+
+        MeshRenderer[] outerBars = new MeshRenderer[4];
+        outerBars[0] = CreateMarkerPart(frameRoot.transform, "OF_Out_Front", new Vector3(0f, outerY, -fd * 0.5f + outerT * 0.5f), new Vector3(fw, 0.032f, outerT), badgeMat);
+        outerBars[1] = CreateMarkerPart(frameRoot.transform, "OF_Out_Back", new Vector3(0f, outerY, fd * 0.5f - outerT * 0.5f), new Vector3(fw, 0.032f, outerT), badgeMat);
+        outerBars[2] = CreateMarkerPart(frameRoot.transform, "OF_Out_Left", new Vector3(-fw * 0.5f + outerT * 0.5f, outerY, 0f), new Vector3(outerT, 0.032f, fd), badgeMat);
+        outerBars[3] = CreateMarkerPart(frameRoot.transform, "OF_Out_Right", new Vector3(fw * 0.5f - outerT * 0.5f, outerY, 0f), new Vector3(outerT, 0.032f, fd), badgeMat);
+
+        MeshRenderer[] innerBars = new MeshRenderer[4];
+        innerBars[0] = CreateMarkerPart(frameRoot.transform, "OF_In_Front", new Vector3(0f, innerY, -fd * 0.5f + outerT * 0.5f), new Vector3(fw - 0.04f, 0.036f, innerT), badgeMat);
+        innerBars[1] = CreateMarkerPart(frameRoot.transform, "OF_In_Back", new Vector3(0f, innerY, fd * 0.5f - outerT * 0.5f), new Vector3(fw - 0.04f, 0.036f, innerT), badgeMat);
+        innerBars[2] = CreateMarkerPart(frameRoot.transform, "OF_In_Left", new Vector3(-fw * 0.5f + outerT * 0.5f, innerY, 0f), new Vector3(innerT, 0.036f, fd - 0.04f), badgeMat);
+        innerBars[3] = CreateMarkerPart(frameRoot.transform, "OF_In_Right", new Vector3(fw * 0.5f - outerT * 0.5f, innerY, 0f), new Vector3(innerT, 0.036f, fd - 0.04f), badgeMat);
+
+        ownerFrameRoot = frameRoot;
+        ownerFrameOuterRenderers = outerBars;
+        ownerFrameInnerRenderers = innerBars;
+        ownerFrameRoot.SetActive(false);
+
+        // 2. Panonceau / Badge propriétaire flottant (toujours face caméra) au-dessus de buildingAnchor
+        if (buildingAnchor == null) return;
+
+        Transform oldBadge = buildingAnchor.Find("OwnerBadge3D");
+        if (oldBadge != null)
+        {
+            if (Application.isPlaying) Destroy(oldBadge.gameObject);
+            else DestroyImmediate(oldBadge.gameObject);
+        }
+
+        GameObject bRoot = new GameObject("OwnerBadge3D");
+        bRoot.transform.SetParent(buildingAnchor, false);
+        bRoot.transform.localPosition = Vector3.zero;
+
+        // Fine tige verticale reliant le bâtiment/terrain au badge
+        MeshRenderer stemMr = CreateMarkerPart(bRoot.transform, "BadgeStem", new Vector3(0f, 0.5f, 0f), new Vector3(0.045f, 0.5f, 0.045f), sharedMat);
+        ApplyBlockColor(stemMr, new Color(0.88f, 0.90f, 0.95f));
+        ownerBadgeStem = stemMr.transform;
+
+        GameObject bb = new GameObject("BadgeBillboard");
+        bb.transform.SetParent(bRoot.transform, false);
+        bb.transform.localPosition = new Vector3(0f, 1.05f, 0f);
+        ownerBadgeBillboard = bb.transform;
+
+        // Cadre extérieur coloré (couleur du joueur)
+        ownerBadgeBorderRenderer = CreateMarkerPart(bb.transform, "BadgeBorder", new Vector3(0f, 0f, 0.025f), new Vector3(1.54f, 0.46f, 0.03f), badgeMat);
+        // Fond ardoise sombre très contrasté (lisible de jour comme de nuit)
+        MeshRenderer innerBg = CreateMarkerPart(bb.transform, "BadgeInnerBg", new Vector3(0f, 0f, 0.006f), new Vector3(1.40f, 0.35f, 0.024f), badgeMat);
+        ApplyBlockColor(innerBg, new Color(0.06f, 0.08f, 0.13f));
+        // Pastille gauche couleur joueur
+        ownerBadgeSwatchRenderer = CreateMarkerPart(bb.transform, "BadgeLeftSwatch", new Vector3(-0.58f, 0f, -0.008f), new Vector3(0.20f, 0.35f, 0.022f), badgeMat);
+
+        // Texte 3D gras face caméra (-Z local)
+        GameObject txtGo = new GameObject("BadgeText");
+        txtGo.transform.SetParent(bb.transform, false);
+        txtGo.transform.localPosition = new Vector3(0.11f, 0f, -0.030f);
+        ownerBadgeTextMesh = txtGo.AddComponent<TextMesh>();
+        ownerBadgeTextMesh.fontSize = 48;
+        ownerBadgeTextMesh.characterSize = 0.044f;
+        ownerBadgeTextMesh.fontStyle = FontStyle.Bold;
+        ownerBadgeTextMesh.anchor = TextAnchor.MiddleCenter;
+        ownerBadgeTextMesh.alignment = TextAlignment.Center;
+        ownerBadgeTextMesh.color = Color.white;
+        ownerBadgeTextMesh.text = "";
+
+        ownerBadgeRoot = bRoot;
+        ownerBadgeRoot.SetActive(false);
+    }
+
+    /// <summary>
+    /// Met à jour tous les indicateurs 3D d'appartenance (cadre périmétrique, badge flottant VOUS/IA + étoiles, fanion).
+    /// </summary>
+    public void SetOwnerVisual(int ownerId, Color ownerColor, int buildingLevel = 0)
+    {
+        bool owned = ownerId >= 0;
+
+        if (ownerFrameRoot != null)
+        {
+            ownerFrameRoot.SetActive(owned);
+            if (owned)
+            {
+                Color outerTrim = (ownerId == 0)
+                    ? new Color(1.0f, 0.86f, 0.22f)   // Liseré OR pour les biens du joueur humain (VOUS)
+                    : new Color(0.95f, 0.96f, 1.0f);  // Liseré BLANC net pour détacher les biens des IA
+                for (int i = 0; i < ownerFrameOuterRenderers.Length; i++) ApplyBlockColor(ownerFrameOuterRenderers[i], outerTrim);
+                for (int i = 0; i < ownerFrameInnerRenderers.Length; i++) ApplyBlockColor(ownerFrameInnerRenderers[i], ownerColor);
+            }
+        }
+
+        if (ownerBadgeRoot != null)
+        {
+            ownerBadgeRoot.SetActive(owned);
+            if (owned)
+            {
+                float topH;
+                if (buildingInstance != null)
+                {
+                    topH = buildingInstance.GetVisualTopHeight();
+                }
+                else
+                {
+                    topH = (category == TileCategory.Station || category == TileCategory.Company) ? 0.82f : 0.55f;
+                }
+
+                float badgeY = topH + 0.42f;
+                if (ownerBadgeBillboard != null)
+                {
+                    ownerBadgeBillboard.localPosition = new Vector3(0f, badgeY, 0f);
+                }
+                if (ownerBadgeStem != null)
+                {
+                    float stemBottom = Mathf.Max(0.12f, topH - 0.08f);
+                    float stemTop = badgeY - 0.22f;
+                    float stemHeight = Mathf.Max(0.12f, stemTop - stemBottom);
+                    ownerBadgeStem.localPosition = new Vector3(0f, stemBottom + stemHeight * 0.5f, 0f);
+                    ownerBadgeStem.localScale = new Vector3(0.045f, stemHeight, 0.045f);
+                }
+
+                Color borderCol = (ownerId == 0) ? Color.Lerp(ownerColor, new Color(1.0f, 0.86f, 0.22f), 0.35f) : ownerColor;
+                ApplyBlockColor(ownerBadgeBorderRenderer, borderCol);
+                ApplyBlockColor(ownerBadgeSwatchRenderer, ownerColor);
+
+                if (ownerBadgeTextMesh != null)
+                {
+                    string ownerTag = ownerId == 0 ? "VOUS" : $"IA {ownerId}";
+                    string lvlTag = buildingLevel > 0 ? $" · N{buildingLevel}" : "";
+                    ownerBadgeTextMesh.text = ownerTag + lvlTag;
+                    ownerBadgeTextMesh.color = (ownerId == 0) ? new Color(1.0f, 0.94f, 0.62f) : Color.white;
+                    ownerBadgeTextMesh.characterSize = buildingLevel > 0 ? 0.038f : 0.044f;
+                }
+            }
+        }
+
+        if (specialOwnerMarkerRoot != null)
+        {
+            specialOwnerMarkerRoot.SetActive(owned);
+            if (owned)
+            {
+                for (int i = 0; i < specialOwnerRenderers.Length; i++)
+                {
+                    ApplyBlockColor(specialOwnerRenderers[i], ownerColor);
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -143,16 +352,7 @@ public class ProceduralTileView : MonoBehaviour
     /// </summary>
     public void SetSpecialOwnerVisual(int ownerId, Color ownerColor)
     {
-        if (specialOwnerMarkerRoot == null) return;
-
-        bool owned = ownerId >= 0;
-        specialOwnerMarkerRoot.SetActive(owned);
-        if (!owned) return;
-
-        for (int i = 0; i < specialOwnerRenderers.Length; i++)
-        {
-            ApplyBlockColor(specialOwnerRenderers[i], ownerColor);
-        }
+        SetOwnerVisual(ownerId, ownerColor, 0);
     }
 
     /// <summary>
@@ -191,7 +391,7 @@ public class ProceduralTileView : MonoBehaviour
 
         GameObject root = new GameObject("SelectionHighlight");
         root.transform.SetParent(transform, false);
-        float y = height + 0.04f;
+        float y = height + 0.058f;
         float t = 0.09f;
         Color gold = new Color(1.0f, 0.84f, 0.16f);
 
