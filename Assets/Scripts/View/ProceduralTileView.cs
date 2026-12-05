@@ -341,7 +341,7 @@ public class ProceduralTileView : MonoBehaviour
         Transform labelTr = GetOrCreateChild("TileLabel3D");
         // Sur les coins, le bandeau couvre le centre (hauteur + 0.08) : on place le texte juste au-dessus pour éviter tout z-fighting
         float labelY = (category == TileCategory.Corner) ? (height + 0.105f) : (topY + 0.035f);
-        float labelZ = (category == TileCategory.Corner) ? -depth * 0.04f : -depth * 0.06f;
+        float labelZ = (category == TileCategory.Corner) ? -depth * 0.04f : -depth * 0.13f;
         labelTr.localPosition = new Vector3(0f, labelY, labelZ);
         labelTr.localRotation = Quaternion.Euler(90f, 0f, 0f);
 
