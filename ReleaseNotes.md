@@ -153,14 +153,20 @@ Réservée au **niveau 3** : mise facultative de **50 €** sur un seul dé (la 
 - **Probabilités & espérance :** moyenne de `2d6 = 7` (~35 € pour la Machine à café), espérance nette de `+50 €` à la Roulette du BDE, croissance rapide des loyers (`R`, `2R`, `5R`, `12R`, `22R`).
 - **Algorithmique :** tirage uniforme sans remise, automate à états (`TurnPhase`), coroutines Unity pour le séquencement, patron Observateur (`CampusEvents`), tri multicritère du vainqueur (fortune, nombre de biens, argent).
 
-> [!IMPORTANT]
-> **`[À COMPLÉTER — FRANCK]`** : le barème demande explicitement les **URLs consultées** pour les outils mathématiques/algorithmiques (ex. documentation Unity `ScriptableObject`, Coroutines, événements C#).
+**Sources consultées :**
+- [Introduction aux événements en C#](https://learn.microsoft.com/en-us/dotnet/csharp/events-overview) (patron Observateur, bus d'événements `CampusEvents`)
+- [Attribut `RuntimeInitializeOnLoadMethod`](https://docs.unity3d.com/ScriptReference/RuntimeInitializeOnLoadMethodAttribute.html) (création automatique du décor au démarrage)
+- [Événement `SceneManager.sceneLoaded`](https://docs.unity3d.com/ScriptReference/SceneManagement.SceneManager-sceneLoaded.html) (recréation du décor après chaque rechargement de scène)
+
+J'ai également échangé avec Claude, l'assistant d'intelligence artificielle d'Anthropic, pour tout ce qui concerne la création des arbres et des autres éléments du décor.
 
 #### 3.1.3 Recherche de plugins, bibliothèques et SDK
 Unity fournit nativement `ScriptableObject`, les coroutines, l'Input System et URP. Les moteurs génériques de jeu de plateau et frameworks de machines à états / messagerie existants sur le marché dépassaient largement les besoins ciblés du projet.
 
-> [!IMPORTANT]
-> **`[À COMPLÉTER — FRANCK]`** : lister les **URLs** des frameworks/plugins comparés (ex. `Stateless`, `UniRx` / `R3`, kits de jeux de plateau Unity Asset Store).
+**Sources consultées :**
+- [Manuel Unity, `ScriptableObject`](https://docs.unity3d.com/6000.3/Documentation/Manual/class-ScriptableObject.html) (données des niveaux, des cartes et des personnages)
+
+Aucun catalogue d'extensions n'a été parcouru, les outils intégrés à Unity suffisant. Pour le décor, j'ai échangé avec Claude (Anthropic), assistant d'intelligence artificielle.
 
 #### 3.1.4 Choix d'implémentation
 Développement maison (~1 500 lignes) pour `GameState`, `Player`, `BoardSquare`, `RentCalculator`, `TurnManager` et `CampusEvents`. Les règles spécifiques (Colle, Roulette, pouvoirs uniques, événements du semestre) auraient coûté plus d'adaptation sur un moteur générique qu'une écriture directe lisible par toute l'équipe et sans dépendance externe.
@@ -264,10 +270,11 @@ J'ai choisi de coder moi-même la couche Vue en C# (12 scripts dans `Assets/Scri
 
 | Fichier | Type | Description |
 | :--- | :---: | :--- |
-| `Screenshot_MatimbaFarahDjire_1.png` | In-game | Écran de fin de partie : podium (`#1 Or`, `#2 Argent`, `#3 Bronze`), barres de fortune et statistiques du semestre |
-| `Screenshot_MatimbaFarahDjire_2.png` | In-game | Niveau 3 *« Semestre en folie »* de nuit sous son décor étoilé, avec bâtiments, cadres et badges propriétaires 3D |
-| `Screenshot_MatimbaFarahDjire_3.png` | Technique (Éditeur) | Éditeur Unity : vue Scène avec Gizmos, Hiérarchie, fenêtre Projet et Inspecteur du générateur de plateau |
-| `Screenshot_MatimbaFarahDjire_4.png` | In-game | Annonce d'un événement du semestre (*Journée portes ouvertes*) au niveau 2 |
-| `Screenshot_MatimbaFarahDjire_5.png` | In-game | Double aux dés au niveau 2, accompagné de la réplique d'un rival IA |
-| `Screenshot_MatimbaFarahDjire_6.png` | In-game | Menu principal affiché par-dessus le plateau en 3D |
-| `Screenshot_MatimbaFarahDjire_7.png` | In-game | Achat d'un rival IA et consultation du panneau *Loyers & Patrimoine* (`[L]`) ou bulle de réplique |
+| `Screenshot_MatimbaFarahDjire_1.png` | In-game | Menu principal par-dessus le plateau et son décor : choix du niveau et du personnage, bouton « Lancer la partie » |
+| `Screenshot_MatimbaFarahDjire_2.png` | In-game | Niveau 2 « Mi-semestre » au tour 5 : bulles flottantes « VOUS », « IA 1 » et « IA 2 » au-dessus des terrains achetés, et cadres colorés par propriétaire |
+| `Screenshot_MatimbaFarahDjire_3.png` | In-game | Panneau « Loyers & Patrimoine » (`[L]`) sur l'onglet du joueur : biens, loyers actuels, prochain palier et fortune totale |
+| `Screenshot_MatimbaFarahDjire_4.png` | In-game | Même panneau sur l'onglet d'un rival IA, pour comparer son patrimoine avec le sien |
+| `Screenshot_MatimbaFarahDjire_5.png` | In-game | Niveau 2 en partie avancée (tour 8) : terrains possédés par chacun, bulles de propriété et première maison construite |
+| `Screenshot_MatimbaFarahDjire_6.png` | In-game | Niveau 3 « Semestre en folie » de nuit, avec l'annonce de l'événement du semestre « Grève du RER » et les bulles de propriété |
+| `Screenshot_MatimbaFarahDjire_7.png` | In-game | Panneau « Loyers & Patrimoine » au niveau 3, avec le bandeau d'événement actif (grève du RER : loyers des gares à 0 €) |
+| `Screenshot_MatimbaFarahDjire_8.png` | Technique (Éditeur) | Éditeur Unity : vue Scène avec Gizmos et axes, Hiérarchie, fenêtre Projet et Inspecteur du générateur de plateau |

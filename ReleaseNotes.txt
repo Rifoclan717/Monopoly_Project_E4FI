@@ -137,12 +137,18 @@ Enfin, il fallait garder des règles équilibrées et modifiables sans toucher a
 
 Les probabilités et l'espérance guident l'équilibrage. La somme de deux dés vaut 7 en moyenne, ce qui donne environ 35 € pour la machine à café ; la roulette du BDE offre un gain net moyen de 50 € pour une mise de 50 €. La progression des loyers (R, 2R, 5R, 12R, 22R) suit une croissance rapide qui récompense l'investissement.
 Côté algorithmique, les cartes et les événements du semestre reposent sur un tirage uniforme sans remise. La partie est modélisée comme un automate à états (phase du tour, attente d'une décision, fin de partie). Les coroutines Unity séquencent les attentes sans jamais figer le jeu. Le patron observateur, matérialisé par le bus d'événements CampusEvents, prévient l'affichage, l'audio et l'IA sans les relier directement à la logique. Enfin, le gagnant est désigné par un classement à plusieurs critères : fortune, nombre de biens, puis argent.
-Sources consultées : [À COMPLÉTER — FRANCK : le barème exige de lister les URLs consultées, par ex. documentation Unity ScriptableObject / Coroutines / C# events.]
+Sources consultées :
+- Introduction aux événements en C# (patron observateur, bus d'événements) : https://learn.microsoft.com/en-us/dotnet/csharp/events-overview
+- Attribut RuntimeInitializeOnLoadMethod (création automatique du décor au démarrage) : https://docs.unity3d.com/ScriptReference/RuntimeInitializeOnLoadMethodAttribute.html
+- Événement SceneManager.sceneLoaded (recréation du décor après chaque rechargement de scène) : https://docs.unity3d.com/ScriptReference/SceneManagement.SceneManager-sceneLoaded.html
+J'ai également échangé avec Claude, l'assistant d'intelligence artificielle d'Anthropic, pour tout ce qui concerne la création des arbres et des autres éléments du décor.
 
 3.1.3 La recherche de plugins, bibliothèques et SDK
 
 Unity fournit déjà tout ce dont la logique a besoin : les ScriptableObjects pour les données, les coroutines pour le séquencement, le nouveau système d'entrée et le pipeline URP. Le marché propose aussi des moteurs de jeu de plateau et des frameworks de machines à états ou de messagerie, mais leur ampleur dépasse largement celle de ce projet.
-Sources consultées : [À COMPLÉTER — FRANCK : citer les URLs des frameworks/plugins comparés, par ex. Stateless, UniRx/R3 ou Unity Asset Store Board Game kits.]
+Sources consultées :
+- Manuel Unity, ScriptableObject (données des niveaux, des cartes et des personnages) : https://docs.unity3d.com/6000.3/Documentation/Manual/class-ScriptableObject.html
+Aucun catalogue d'extensions n'a été parcouru, les outils intégrés à Unity suffisant. Pour le décor, j'ai échangé avec Claude (Anthropic), assistant d'intelligence artificielle.
 
 3.1.4 Le choix d'implémentation
 
@@ -245,10 +251,11 @@ Choix d'implémentation, entre code maison et plugins, avec arguments :
 
 Nomenclature conforme : Screenshot_MatimbaFarahDjire_<N°Sequence>.png (vérifier l'extension .png ou .jpg selon les fichiers joints dans l'archive Build).
 
-Screenshot_MatimbaFarahDjire_1.png : l'écran de fin de partie, avec le podium (#1 Or, #2 Argent, #3 Bronze), les barres de fortune et les statistiques du semestre.
-Screenshot_MatimbaFarahDjire_2.png : le niveau 3 « Semestre en folie », de nuit sous son décor étoilé, avec les bâtiments, cadres et badges propriétaires 3D visibles.
-Screenshot_MatimbaFarahDjire_3.png : vue technique dans l'éditeur Unity (vue Scène avec Gizmos, Hiérarchie, fenêtre Projet et Inspecteur du générateur de plateau).
-Screenshot_MatimbaFarahDjire_4.png : l'annonce d'un événement du semestre (Journée portes ouvertes) au niveau 2.
-Screenshot_MatimbaFarahDjire_5.png : un double aux dés au niveau 2, accompagné de la réplique d'un rival IA.
-Screenshot_MatimbaFarahDjire_6.png : le menu principal par-dessus le plateau en 3D.
-Screenshot_MatimbaFarahDjire_7.png : un achat d'un rival IA et la consultation du panneau Loyers & Patrimoine ([L]) ou de sa réplique en bulle.
+Screenshot_MatimbaFarahDjire_1.png : Menu principal par-dessus le plateau et son décor : choix du niveau et du personnage, bouton « Lancer la partie ».
+Screenshot_MatimbaFarahDjire_2.png : niveau 2 « Mi-semestre » au tour 5 : bulles flottantes « VOUS », « IA 1 » et « IA 2 » au-dessus des terrains achetés, et cadres colorés par propriétaire.
+Screenshot_MatimbaFarahDjire_3.png : panneau « Loyers & Patrimoine » ([L]) sur l'onglet du joueur : biens, loyers actuels, prochain palier et fortune totale.
+Screenshot_MatimbaFarahDjire_4.png : même panneau sur l'onglet d'un rival IA, pour comparer son patrimoine avec le sien.
+Screenshot_MatimbaFarahDjire_5.png : niveau 2 en partie avancée (tour 8) : terrains possédés par chacun, bulles de propriété et première maison construite.
+Screenshot_MatimbaFarahDjire_6.png : niveau 3 « Semestre en folie » de nuit, avec l'annonce de l'événement du semestre « Grève du RER » et les bulles de propriété.
+Screenshot_MatimbaFarahDjire_7.png : panneau « Loyers & Patrimoine » au niveau 3, avec le bandeau d'événement actif (grève du RER : loyers des gares à 0 €).
+Screenshot_MatimbaFarahDjire_8.png : éditeur Unity : vue Scène avec Gizmos et axes, Hiérarchie, fenêtre Projet et Inspecteur du générateur de plateau.
