@@ -126,7 +126,13 @@ Réservée au **niveau 3** : mise facultative de **50 €** sur un seul dé (la 
 - **Cohabitation des panneaux à droite :** ouvrir simultanément le panneau *Cerveau de l'IA* (`I`, IMGUI) et la fiche d'inspection d'une case 3D (clic gauche, UGUI) superpose les deux panneaux jusqu'à fermeture de l'un d'eux (`I`, `X` ou `Échap`).
 - **Aspect visuel et audio :** tout étant généré 100 % procéduralement en C#, le rendu reste volontairement géométrique/stylisé (sans textures PBR haute définition) et la musique est une boucle générée par script (16 s) sans curseurs fins de volume séparés en jeu (uniquement Son global ON/OFF et Musique calme ON/OFF). Les textes utilisent la police intégrée `LegacyRuntime.ttf` plutôt que TextMeshPro SDF.
 - **Périmètre fonctionnel :** pas de sauvegarde de partie en cours (seul le meilleur score par niveau est mémorisé dans `PlayerPrefs`), pas de multijoueur humain et pas de menu d'options graphiques (résolution / plein écran). Les valeurs économiques restent un premier équilibrage perfectible par simulations plus longues.
-- **[À COMPLÉTER — MALICK] :** limites et bugs connus côté intelligence artificielle.
+- **Intelligence artificielle — pas de planification à plusieurs coups :** l'IA (*Utility AI*) choisit la meilleure action au moment de la décision, à partir d'espérances calculées sur les tours restants. Elle ne simule ni ses propres coups futurs ni les décisions des rivaux : elle suppose que la répartition actuelle des terrains ne change pas (seul le terme de « blocage » estime ce qu'un rival gagnerait avec le terrain).
+- **Intelligence artificielle — probabilités de passage approchées :** la propagation des probabilités tient compte de la somme de 2d6 et du renvoi de *Rattrapage* vers la Colle, mais ignore les cartes Événement qui déplacent le pion, et le rejeu sur double est compté comme un bonus moyen de 1/6 de passage par tour.
+- **Intelligence artificielle — événements du semestre :** l'événement actif n'est pris en compte que pour le tour suivant (loyers doublés par la *Journée portes ouvertes*, gares à 0 pendant la *Grève du RER*, améliorations à moitié prix pendant les *Soldes*). L'IA n'anticipe pas les événements à venir, et le *Forum entreprises* (+20 € par terrain) n'entre pas dans ses calculs.
+- **Intelligence artificielle — personnalités inégales :** en simulation (500 parties, plateau du niveau 2, trois IA de même difficulté Normale), le Major gagne 44 % des parties, le Techos 35 % et le Fêtard du BDE 21 %. Le Fêtard est volontairement chaotique (55 % de chances d'acheter, 30 % de construire), mais il est nettement plus faible que les deux autres.
+- **Intelligence artificielle — équilibrage mesuré sur un seul plateau :** le simulateur (`Tools/AISimulation`) ne reproduit que le plateau de 20 cases du niveau 2. Les plateaux de 16 et 24 cases (groupe Or, Roulette du BDE) n'ont été vérifiés qu'en jeu et par des scénarios ciblés, pas par des campagnes de parties.
+- **Intelligence artificielle — pouvoir du Techos « en colle » :** l'IA interprète la règle comme « relancer si le lancer mène à *Rattrapage* » (ou à un loyer d'au moins 60 €). C'est une interprétation de l'équipe.
+- **Intelligence artificielle — rythme :** la pause de réflexion de l'IA (`aiPause`, 1,55 s par décision dans `Scene_Main`) est un champ privé du `TurnManager`, que la Vue modifie par réflexion. Elle n'est pas réglable par profil, et un renommage du champ casserait ce réglage sans erreur visible.
 
 ### 2.2 Pistes d'amélioration
 
@@ -134,7 +140,11 @@ Réservée au **niveau 3** : mise facultative de **50 €** sur un seul dé (la 
 - **Interface et options :** menu d'options complet (curseurs Musique / SFX, résolution, plein écran, vitesse IA), migration des textes vers TextMeshPro (rendu SDF) et sauvegarde/reprise de partie.
 - **Direction artistique et audio :** fenêtres éclairées et textures procédurales sur les façades des bâtiments, plusieurs thèmes musicaux calmes adaptés à l'ambiance du niveau (matin / crépuscule / nuit).
 - **Jeu et IA :** campagnes de simulation élargies pour affiner l'équilibrage et mode multijoueur local (*hotseat*) ou réseau.
-- **[À COMPLÉTER — MALICK] :** pistes d'amélioration côté IA.
+- **Probabilités de l'IA :** intégrer les 12 cartes Événement (recul de 3 cases, envoi en Colle, avance vers La Rentrée) et la vraie règle du double dans la matrice de transition, pour passer d'une approximation à une chaîne de Markov complète du plateau.
+- **Simulateur :** générer les plateaux depuis les `LevelData` des trois niveaux plutôt que d'un plateau recopié à la main, afin d'équilibrer aussi les niveaux 1 et 3 (Roulette et groupe Or compris).
+- **Équilibrage des personnalités :** renforcer le Fêtard du BDE (poids de blocage et de monopole, chance de construire) pour rapprocher son taux de victoire de ceux du Major et du Techos sans lui ôter son côté imprévisible, et régler les poids automatiquement (recherche par grille sur le simulateur).
+- **Anticipation :** recherche à faible profondeur (*Expectiminimax* ou Monte-Carlo sur quelques lancers) pour les décisions lourdes, comme l'achat qui bloque un monopole adverse ou la dernière amélioration avant la fin, et prise en compte du *Forum entreprises*.
+- **Expérience joueur :** pause de réflexion réglable par profil via une API publique du `TurnManager`, et difficulté adaptative selon l'écart de fortune avec le joueur humain.
 
 ---
 
@@ -242,12 +252,62 @@ J'ai choisi de coder moi-même la couche Vue en C# (12 scripts dans `Assets/Scri
 
 ### 3.3 Partie de Malick : intelligence artificielle
 
-> [!IMPORTANT]
-> **`[À COMPLÉTER — MALICK]`**
-> - **3.3.1 Points techniques critiques**
-> - **3.3.2 Outils mathématiques et algorithmiques retenus** (*Utility AI*, probabilités 2d6 / chaîne de Markov, estimation des loyers, etc.) + **URLs consultées**
-> - **3.3.3 Recherche de plugins, bibliothèques et SDK existants** (ex. ML-Agents, Behavior Designer, Apex Utility AI, etc.) + **URLs consultées**
-> - **3.3.4 Choix d'implémentation** (code maison vs plugins, argumenté)
+#### 3.3.1 Points techniques critiques
+1. **Un seul cerveau, trois personnalités, trois difficultés (`AIBrain`, `AIParameters`, `AIProfile`) :** les trois rivaux partagent le même code. Leur personnalité tient dans un jeu de paramètres : chance d'achat, réserve de trésorerie, chance de construire, seuil et probabilité de déclenchement du pouvoir, ainsi que quatre poids de la fonction d'utilité (revenu, blocage, monopole, risque). Ces paramètres se règlent dans l'Inspector via les `ScriptableObject` `AI_Major`, `AI_Partygoer` et `AI_Techie` (`Assets/Data/AI`, créés par le menu **Campus Tycoon > IA > Créer les profils par défaut**). `AIDifficultyModifier` les module ensuite selon le niveau. En Facile : −30 points de chance d'achat, réserve nulle, pouvoir une fois sur deux, aucun blocage. En Difficile : +10 points, réserve +50 %, pouvoir au meilleur moment et vente forcée « intelligente » ; le Techos y remplace sa règle « terrain rentable » par le score complet tout en gardant sa réserve de 300 €.
+2. **Découplage strict avec la logique (`AISnapshotBuilder`, `AIGameSnapshot`) :** l'IA ne lit ni la scène ni le modèle. Le `TurnManager` lui passe une photo en lecture seule, `AISnapshotBuilder.Build(GameState)`, puis appelle la méthode de `AIController` qui correspond à l'étape du tour : `DecideBuy`, `DecideUpgrades`, `DecideDetention`, `ShouldUseTicketOnRent`, `DecidePower`, `ChooseFreeUpgrade`, `DecideRoulette` ou `ChooseAssetsToSell`. L'IA ne modifie jamais l'état : la logique applique la décision et la revérifie.
+3. **Cœur en C# pur, testable hors Unity :** `AIBrain`, `UtilityScorer`, `RentEstimator` et `BoardProbabilities` ne dépendent pas de `UnityEngine`. Le banc d'essai `Tools/AISimulation` (projet .NET 8) les compile avec de petits remplaçants de `UnityEngine` et vérifie **96 scénarios automatisés** : 44 sur les décisions, 14 sur le pont avec le modèle, 19 sur les répliques et 19 sur le panneau *Cerveau*. Il simule ensuite des parties complètes entre IA (500 parties par configuration en une douzaine de secondes, graines fixes pour des résultats reproductibles).
+4. **Difficulté vérifiée par la mesure :** sur le plateau du niveau 2, un personnage joué en Facile, Normal puis Difficile contre deux rivaux en Normal voit son taux de victoire monter à chaque cran : Major 30 → 46 → 51 %, Techos 26 → 38 → 44 %, Fêtard 9 → 16 → 25 % (500 parties par case). C'est aussi par simulation qu'a été tranché le passage du Techos au score complet en Difficile.
+5. **Décisions explicables (`AIDecision`, `AIDecisionLog`, `AIBrainPanel`) :** chaque décision est renvoyée avec son action, son score et une justification lisible (par exemple « Amphi B : revenu espéré +77, blocage rival 25, complète le monopole, risque -0 »). Le panneau **Cerveau de l'IA** (`I`, IMGUI) s'ajoute tout seul au lancement, sans modifier de scène. Il affiche les réglages de chaque rival et ses dernières décisions, et il n'a qu'un accès en lecture : il n'influence jamais la partie.
+6. **Cohérence des règles entre logique et IA :** les tables que l'IA réutilise, comme le barème de la Roulette (`UtilityScorer.RoulettePayouts` = `TurnManager.roulettePayouts`) et les multiplicateurs de loyers, sont couvertes par des scénarios. L'IA calcule donc sur les mêmes règles que le jeu.
+7. **Personnalité à l'écran (`AIBarks`, `AIBarkController`) :** répliques propres à chaque personnage (achat, monopole, amélioration, loyer encaissé ou payé, Colle, pouvoir, faillite), déclenchées par abonnement à `CampusEvents`. Un délai d'au moins 3 s sépare deux répliques ordinaires ; les moments forts passent toujours.
+
+#### 3.3.2 Outils mathématiques et algorithmiques retenus
+
+- **Utility AI (théorie de l'utilité) :** à chaque décision, l'IA élimine les actions illégales, applique sa contrainte de réserve, donne un score à chaque action restante et garde la meilleure. La personnalité s'applique en dernier, par un tirage aléatoire comparé à la chance d'achat, de construction ou de pouvoir du profil. Le tirage ne peut que faire renoncer à une bonne action, jamais en faire prendre une mauvaise.
+- **Score d'achat :**
+  $$U_{\text{achat}} = w_{\text{rev}}\,\Delta\text{Revenu} + w_{\text{bloc}}\,\max_{\text{rivaux}}\Delta\text{Revenu}_{\text{rival}} + w_{\text{mono}}\,\text{Potentiel}_{\text{N1}} - \Delta\text{Risque}$$
+  $\Delta\text{Revenu}$ est le revenu locatif espéré gagné grâce au terrain, synergies de monopole et de gares comprises. Le terme de blocage mesure ce que le meilleur rival aurait gagné avec ce terrain. Le potentiel compte le revenu supplémentaire si l'achat complète un groupe et que ses terrains passent au niveau 1. Le prix n'est volontairement **pas soustrait** : la fortune finale compte le prix des terrains, donc acheter ne fait pas baisser la fortune. Le vrai coût est le risque de devoir revendre à 50 %, mesuré par la pénalité de liquidité.
+- **Revenu locatif espéré :** $\text{Revenu} = \sum_{\text{rivaux}} \sum_{k=1}^{T_{\text{rival}}} \sum_{s} P_k(s) \times \text{Loyer}(s)$. Ici $P_k(s)$ est le nombre moyen d'arrêts du rival sur la case $s$ à son $k$-ième tour restant, calculé depuis sa position réelle. Le loyer suit les règles ($R$, $2R$ en monopole, $5R$ / $12R$ / $22R$ selon le niveau, 25 ou 60 € pour les gares, $5 \times 7 = 35$ € en moyenne pour la Machine à café), et l'événement actif ne compte que pour le prochain tour.
+- **Probabilités de déplacement (chaîne de Markov approchée, `BoardProbabilities`) :** la distribution de la somme de 2d6 n'est pas uniforme ($P(7) = 6/36$, $P(2) = P(12) = 1/36$). La position de chaque rival est propagée tour par tour comme une distribution de probabilité sur les cases : $\pi_{k+1}(j) = \sum_i \pi_k(i)\,P(\text{2d6} = j - i \bmod N)$. La masse qui tombe sur *Rattrapage* est renvoyée sur la Colle, et le rejeu sur double ajoute un bonus moyen de $1/6$ de passage par tour. Ce calcul remplace l'approximation uniforme $1/N$ du premier document de conception.
+- **Pénalité de liquidité :** $\text{Pénalité}(m) = w_{\text{risque}} \times 0{,}5 \times \max\big(0,\ E[\text{dépenses sur 2 tours}] + 0{,}5 \times \text{Loyer adverse max} - m\big)$, où $m$ est l'argent restant après l'action. Le facteur 0,5 représente la perte subie en revendant à la banque. Une action est pénalisée de $\Delta\text{Risque} = \text{Pénalité}(m - \text{coût}) - \text{Pénalité}(m)$.
+- **Gain marginal pour les améliorations :** $U_{\text{étage}} = w_{\text{rev}} \times (\text{Revenu}_{\text{après}} - \text{Revenu}_{\text{avant}}) - \Delta\text{Risque}$, avec le coût divisé par deux pendant les *Soldes*. Le choix est glouton : l'IA améliore le meilleur terrain, recalcule les scores avec l'argent restant, puis recommence, à raison d'un niveau par terrain et par tour.
+- **Espérance mathématique pour les autres décisions :**
+  - Roulette du BDE : $E = \frac{0+0+100+100+200+200}{6} - 50 = +50$ €, moins la hausse du risque.
+  - Sortie de Colle : valeur espérée d'un lancer depuis la Colle (passage par La Rentrée, cartes valant +25 € en moyenne sur le paquet de 12, envoi en Colle compté −40 €), comparée à l'amende de 50 €, à la valeur du billet gardé et au coût d'un déplacement perdu.
+  - *Relance* du Techos : en Difficile, il relance si un nouveau lancer vaut au moins 20 € de plus que la case d'arrivée.
+- **Vente forcée :** tri glouton qui vend d'abord ce qui vaut le moins, étages avant terrains, à 50 %. En Difficile, l'IA vend d'abord ce qui fait perdre le moins de revenu futur par euro récupéré.
+- **Aléa contrôlé et reproductible :** générateur `System.Random` initialisé par une graine, fixe dans le simulateur et différente pour chaque rival.
+
+**URLs consultées (mathématiques & algorithmique) :**
+- *Game AI Pro*, chap. 9 — *An Introduction to Utility Theory* (D. Graham) : http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter09_An_Introduction_to_Utility_Theory.pdf
+- *Game AI Pro 2*, chap. 3 — *Dual-Utility Reasoning* (K. Dill) : https://www.oreilly.com/library/view/game-ai-pro/9781482254792/K23980_C003.xhtml
+- I. Stewart, *How Fair is Monopoly?* (chaînes de Markov) : https://legacy-www.math.harvard.edu/archive/21b_fall_05/Articles/howfairismonopoly.pdf
+- I. Stewart, *Monopoly Revisited* : https://abel.math.harvard.edu/archive/21b_fall_05/Articles/monopolyrevisited.pdf
+- *Using Board Games and Mathematica to Teach the Fundamentals of Finite Stationary Markov Chains* (arXiv) : https://arxiv.org/pdf/1410.1107
+- Chaîne de Markov (Wikipédia) : https://fr.wikipedia.org/wiki/Cha%C3%AEne_de_Markov
+- Unity Manual — `ScriptableObject` : https://docs.unity3d.com/Manual/class-ScriptableObject.html
+
+#### 3.3.3 Recherche de plugins, bibliothèques et SDK existants
+
+| Outil / Plugin | Approche | Modèle | URL officielle |
+| :--- | :--- | :--- | :--- |
+| **Unity ML-Agents** | Apprentissage par renforcement | Gratuit (open-source, officiel) | https://github.com/Unity-Technologies/ml-agents |
+| **Unity Behavior** | Arbres de comportement graphiques | Gratuit (officiel) | https://docs.unity3d.com/Packages/com.unity.behavior@1.0/manual/index.html |
+| **Behavior Designer** (*Opsive*) | Arbres de comportement | Payant | https://opsive.com/assets/behavior-designer/ |
+| **NodeCanvas** (*ParadoxNotion*) | Arbres de comportement / FSM | Payant | https://nodecanvas.paradoxnotion.com/ |
+| **Apex Utility AI** | Utility AI avec éditeur visuel | Abonnement — plus maintenu (incompatible au-delà d'Unity 2019) | https://assetstore.unity.com/packages/tools/visual-scripting/apex-utility-ai-personal-edition-56306 |
+| **Utility Intelligence** | Framework Utility AI pour Unity 6 | Payant | https://assetstore.unity.com/packages/tools/behavior-ai/utility-intelligence-a-robust-and-powerful-utility-ai-framework-276632 |
+| **Utility AI Framework** | Framework Utility AI léger | Payant | https://assetstore.unity.com/packages/tools/behavior-ai/utility-ai-framework-242696 |
+
+#### 3.3.4 Choix d'implémentation (code maison vs plugins)
+
+J'ai écrit l'IA moi-même en C#, sans plugin : environ 2 200 lignes réparties en 14 scripts dans `Assets/Scripts/IA/`, plus le banc d'essai `Tools/AISimulation`. L'architecture est une *Utility AI* maison.
+
+- **Adaptée à un jeu de plateau au tour par tour :** les arbres de comportement (Unity Behavior, Behavior Designer, NodeCanvas) sont pensés pour des PNJ temps réel (déplacement, perception, combat). Ici, chaque décision est un choix discret entre quelques actions légales (acheter ou non, quel terrain améliorer, quel bien vendre). Une fonction de score par action est plus simple, plus lisible et directement comparable.
+- **Pas d'apprentissage nécessaire :** ML-Agents aurait demandé un environnement Python, de longues sessions d'entraînement et un modèle difficile à expliquer, pour un jeu de moins de 15 minutes dont les règles ont changé jusqu'à la fin du projet (barème de la Roulette, pouvoirs). Une IA à règles se réajuste en modifiant un `AIProfile` dans l'Inspector, sans réentraîner.
+- **Explicabilité :** chaque décision produit un score et une justification affichables dans le panneau *Cerveau de l'IA*, ce qu'un réseau de neurones ou un graphe tiers ne fournit pas aussi directement.
+- **Frameworks Utility AI existants écartés :** Apex Utility AI n'est plus maintenu, et les frameworks récents sont payants et surdimensionnés (éditeurs visuels, ECS) pour une dizaine de types de décisions. Les intégrer aurait ajouté une dépendance de licence et un risque au moment du build `.exe`.
+- **Testable et mesurable :** comme le cœur de l'IA est en C# pur et ne lit qu'une photo de l'état du jeu, il tourne hors d'Unity. C'est ce qui permet les 96 scénarios de test et les campagnes de 500 parties en quelques secondes qui ont servi à régler les profils.
 
 ---
 
@@ -260,7 +320,7 @@ J'ai choisi de coder moi-même la couche Vue en C# (12 scripts dans `Assets/Scri
 | **Mohamed** | Matériaux & shaders (`Mat_Campus_URP.mat`, `Mat_Building.mat`) | Créés par l'équipe avec les shaders officiels `Universal Render Pipeline/Lit` et `Unlit` (`com.unity.render-pipelines.universal`) | Gratuit (officiel Unity) |
 | **Mohamed** | Portraits & polices UI | Portraits vectoriels générés en mémoire dans des `Texture2D` ; police intégrée Unity `LegacyRuntime.ttf` (repli polices système) | Gratuit (natif Unity / OS) |
 | **Mohamed** | Musique & effets sonores | 100 % générés par script en C# dans `CampusAudioManager.cs` (boucle musicale calme 16 s + 13 effets sonores) — zéro fichier audio externe | Gratuit (code maison) |
-| **Malick** | Icônes, sprites ou autres assets IA | **`[À COMPLÉTER — MALICK]`** *(confirmer l'absence d'assets externes)* | — |
+| **Malick** | Profils d'IA (`AIProfile`), répliques des rivaux et panneau *Cerveau de l'IA* | Créés par l'équipe : `ScriptableObject` générés par script éditeur, textes des répliques écrits à la main, panneau dessiné en IMGUI natif Unity — aucun asset externe (ni icône, ni sprite, ni modèle entraîné) | Gratuit (code maison / natif Unity 6) |
 
 ---
 
