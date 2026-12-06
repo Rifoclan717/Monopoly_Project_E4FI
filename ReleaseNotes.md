@@ -9,9 +9,6 @@
 | **Mohamed Farah** | Vue 3D procédurale, caméra, animations, interface UGUI, scènes et audio procédural |
 | **Malick Djiré** | Intelligence artificielle (*Utility AI*, simulateur de tests et panneau *Cerveau de l'IA*) |
 
-> [!NOTE]
-> Les passages repérés par **`[À COMPLÉTER — NOM]`** reviennent à la personne indiquée et doivent être remplis avant l'envoi final (et répercutés dans `ReleaseNotes.txt` pour l'archive Build).
-
 ---
 
 ## Sommaire
@@ -23,7 +20,7 @@
    - [3.2 Partie de Mohamed : vue 3D, interface, scènes et audio](#32-partie-de-mohamed--vue-3d-interface-scènes-et-audio)
    - [3.3 Partie de Malick : intelligence artificielle](#33-partie-de-malick--intelligence-artificielle)
 4. [Origine des assets](#4-origine-des-assets)
-5. [Captures d'écran (1920 × 1080)](#5-captures-décran-1920--1080)
+5. [Captures d'écran](#5-captures-décran)
 
 ---
 
@@ -324,17 +321,17 @@ J'ai écrit l'IA moi-même en C#, sans plugin : environ 2 200 lignes réparties 
 
 ---
 
-## 5. Captures d'écran (1920 × 1080)
-
-> Nomenclature conforme : `Screenshot_MatimbaFarahDjire_<N°Sequence>.png` *(vérifier l'extension `.png` ou `.jpg` selon les fichiers placés dans l'archive Build)*.
+## 5. Captures d'écran
 
 | Fichier | Type | Description |
 | :--- | :---: | :--- |
-| `Screenshot_MatimbaFarahDjire_1.png` | In-game | Menu principal par-dessus le plateau et son décor : choix du niveau et du personnage, bouton « Lancer la partie » |
-| `Screenshot_MatimbaFarahDjire_2.png` | In-game | Niveau 2 « Mi-semestre » au tour 5 : bulles flottantes « VOUS », « IA 1 » et « IA 2 » au-dessus des terrains achetés, et cadres colorés par propriétaire |
-| `Screenshot_MatimbaFarahDjire_3.png` | In-game | Panneau « Loyers & Patrimoine » (`[L]`) sur l'onglet du joueur : biens, loyers actuels, prochain palier et fortune totale |
-| `Screenshot_MatimbaFarahDjire_4.png` | In-game | Même panneau sur l'onglet d'un rival IA, pour comparer son patrimoine avec le sien |
-| `Screenshot_MatimbaFarahDjire_5.png` | In-game | Niveau 2 en partie avancée (tour 8) : terrains possédés par chacun, bulles de propriété et première maison construite |
-| `Screenshot_MatimbaFarahDjire_6.png` | In-game | Niveau 3 « Semestre en folie » de nuit, avec l'annonce de l'événement du semestre « Grève du RER » et les bulles de propriété |
-| `Screenshot_MatimbaFarahDjire_7.png` | In-game | Panneau « Loyers & Patrimoine » au niveau 3, avec le bandeau d'événement actif (grève du RER : loyers des gares à 0 €) |
-| `Screenshot_MatimbaFarahDjire_8.png` | Technique (Éditeur) | Éditeur Unity : vue Scène avec Gizmos et axes, Hiérarchie, fenêtre Projet et Inspecteur du générateur de plateau |
+| [`Screenshot_MatimbaFarahDjire_1.png`](Screenshots/Screenshot_MatimbaFarahDjire_1.png) | In-game | Menu principal par-dessus le plateau et son décor : choix du niveau et du personnage, bouton « Lancer la partie » |
+| [`Screenshot_MatimbaFarahDjire_2.png`](Screenshots/Screenshot_MatimbaFarahDjire_2.png) | In-game | Niveau 2 « Mi-semestre » au tour 5 : badges flottants « VOUS », « IA 1 » et « IA 2 » au-dessus des terrains achetés, cadres bi-contraste par propriétaire et dés au centre du campus |
+| [`Screenshot_MatimbaFarahDjire_3.png`](Screenshots/Screenshot_MatimbaFarahDjire_3.png) | In-game | Panneau « Loyers & Patrimoine » (`[L]`) sur l'onglet du joueur : biens possédés, loyers actuels, prochain palier et synthèse financière |
+| [`Screenshot_MatimbaFarahDjire_4.png`](Screenshots/Screenshot_MatimbaFarahDjire_4.png) | In-game | Panneau « Loyers & Patrimoine » (`[L]`) sur l'onglet d'un rival IA (*IA 2 · Le Techos* possédant les 2 gares), pour comparer son patrimoine avec le sien |
+| [`Screenshot_MatimbaFarahDjire_5.png`](Screenshots/Screenshot_MatimbaFarahDjire_5.png) | In-game | Niveau 2 en partie avancée (tour 8) : terrains possédés par chacun, badges de propriété et premier bâtiment de niveau 1 construit (`VOUS · N1`) |
+| [`Screenshot_MatimbaFarahDjire_6.png`](Screenshots/Screenshot_MatimbaFarahDjire_6.png) | In-game | Niveau 3 « Semestre en folie » de nuit, avec l'annonce de l'événement du semestre « Grève du RER », les lampadaires allumés et les badges de propriété |
+| [`Screenshot_MatimbaFarahDjire_7.png`](Screenshots/Screenshot_MatimbaFarahDjire_7.png) | In-game | Panneau « Loyers & Patrimoine » au niveau 3, avec l'alerte d'événement actif (*Grève du RER : loyers des gares temporairement à 0 €*) |
+| [`Screenshot_MatimbaFarahDjire_8.png`](Screenshots/Screenshot_MatimbaFarahDjire_8.png) | In-game | Niveau 2 « Mi-semestre » en vue orbitale diagonale : rotation de la caméra autour du plateau, pions sur La Rentrée et immeubles éclairés en arrière-plan |
+| [`Screenshot_MatimbaFarahDjire_9.png`](Screenshots/Screenshot_MatimbaFarahDjire_9.png) | In-game | Niveau 2 « Mi-semestre » en vue rasante inclinée : mise en valeur du ciel crépusculaire, des arbres, des lampadaires et des immeubles du décor procédural |
+| `Screenshot_MatimbaFarahDjire_10.png` | Technique (Éditeur) | Capture technique dans l'éditeur Unity : vue Scène avec Gizmos et axes, Hiérarchie, fenêtre Projet et Inspecteur du générateur de plateau |

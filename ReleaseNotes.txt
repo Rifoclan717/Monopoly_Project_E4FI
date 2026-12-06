@@ -8,8 +8,6 @@ Mini-projet technique Unity · E4FI 2026-2027
 
 Moteur et outils : Unity 6000.3.10f1, C#, pipeline URP (Universal Render Pipeline), nouveau système d'entrée (Input System), UGUI.
 
-Les passages repérés par [À COMPLÉTER — NOM] reviennent à la personne indiquée et doivent être remplis avant l'envoi final.
-
 
 ══════════════════════════════════════════════════════════════
 SOMMAIRE
@@ -306,16 +304,16 @@ J'ai écrit l'IA moi-même en C#, sans plugin : environ 2 200 lignes réparties 
 
 
 ══════════════════════════════════════════════════════════════
-5. CAPTURES D'ÉCRAN (1920 × 1080)
+5. CAPTURES D'ÉCRAN
 ══════════════════════════════════════════════════════════════
 
-Nomenclature conforme : Screenshot_MatimbaFarahDjire_<N°Sequence>.png (vérifier l'extension .png ou .jpg selon les fichiers joints dans l'archive Build).
-
 Screenshot_MatimbaFarahDjire_1.png : Menu principal par-dessus le plateau et son décor : choix du niveau et du personnage, bouton « Lancer la partie ».
-Screenshot_MatimbaFarahDjire_2.png : niveau 2 « Mi-semestre » au tour 5 : bulles flottantes « VOUS », « IA 1 » et « IA 2 » au-dessus des terrains achetés, et cadres colorés par propriétaire.
-Screenshot_MatimbaFarahDjire_3.png : panneau « Loyers & Patrimoine » ([L]) sur l'onglet du joueur : biens, loyers actuels, prochain palier et fortune totale.
-Screenshot_MatimbaFarahDjire_4.png : même panneau sur l'onglet d'un rival IA, pour comparer son patrimoine avec le sien.
-Screenshot_MatimbaFarahDjire_5.png : niveau 2 en partie avancée (tour 8) : terrains possédés par chacun, bulles de propriété et première maison construite.
-Screenshot_MatimbaFarahDjire_6.png : niveau 3 « Semestre en folie » de nuit, avec l'annonce de l'événement du semestre « Grève du RER » et les bulles de propriété.
-Screenshot_MatimbaFarahDjire_7.png : panneau « Loyers & Patrimoine » au niveau 3, avec le bandeau d'événement actif (grève du RER : loyers des gares à 0 €).
-Screenshot_MatimbaFarahDjire_8.png : éditeur Unity : vue Scène avec Gizmos et axes, Hiérarchie, fenêtre Projet et Inspecteur du générateur de plateau.
+Screenshot_MatimbaFarahDjire_2.png : niveau 2 « Mi-semestre » au tour 5 : badges flottants « VOUS », « IA 1 » et « IA 2 » au-dessus des terrains achetés, cadres bi-contraste par propriétaire et dés au centre du campus.
+Screenshot_MatimbaFarahDjire_3.png : panneau « Loyers & Patrimoine » ([L]) sur l'onglet du joueur : biens possédés, loyers actuels, prochain palier et synthèse financière.
+Screenshot_MatimbaFarahDjire_4.png : panneau « Loyers & Patrimoine » ([L]) sur l'onglet d'un rival IA (IA 2 · Le Techos possédant les 2 gares), pour comparer son patrimoine avec le sien.
+Screenshot_MatimbaFarahDjire_5.png : niveau 2 en partie avancée (tour 8) : terrains possédés par chacun, badges de propriété et premier bâtiment de niveau 1 construit (VOUS · N1).
+Screenshot_MatimbaFarahDjire_6.png : niveau 3 « Semestre en folie » de nuit, avec l'annonce de l'événement du semestre « Grève du RER », les lampadaires allumés et les badges de propriété.
+Screenshot_MatimbaFarahDjire_7.png : panneau « Loyers & Patrimoine » au niveau 3, avec l'alerte d'événement actif (Grève du RER : loyers des gares temporairement à 0 €).
+Screenshot_MatimbaFarahDjire_8.png : niveau 2 « Mi-semestre » en vue orbitale diagonale : rotation de la caméra autour du plateau, pions sur La Rentrée et immeubles éclairés en arrière-plan.
+Screenshot_MatimbaFarahDjire_9.png : niveau 2 « Mi-semestre » en vue rasante inclinée : mise en valeur du ciel crépusculaire, des arbres, des lampadaires et des immeubles du décor procédural.
+Screenshot_MatimbaFarahDjire_10.png : capture technique dans l'éditeur Unity (vue Scène avec Gizmos et axes, Hiérarchie, fenêtre Projet et Inspecteur du générateur de plateau).
